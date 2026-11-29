@@ -7,11 +7,13 @@ from typing import Callable
 
 from .savefile import (
     EQUIPMENT_COUNT,
-    ITEM_RESIDENT_COUNT,
     INNOCENCE_WAREHOUSE_COUNT,
     MAX_EQUIPMENT_LEVEL,
-    MAX_BASE_STAT_VALUE,
     MAX_LEVEL,
+    MAX_STAT_INNOCENT_LEVEL,
+    MAX_UNIT_STAT_VALUE,
+    STAT_INNOCENT_TYPES,
+    UNIT_STAT_NAMES,
     WEAPON_COUNT,
     SaveDocument,
 )
@@ -36,6 +38,7 @@ class SaveEditor:
         self.class_value = tk.StringVar()
         self.status_text = tk.StringVar(value="No save loaded")
 
+        self.unit_stat_vars: list[tk.StringVar] = []
         self.weapon_vars: list[tuple[tk.StringVar, tk.StringVar]] = []
         self.equipment_vars: list[
             tuple[tk.StringVar, tk.StringVar, tk.StringVar, tk.StringVar]
@@ -62,7 +65,7 @@ class SaveEditor:
         ).pack(side="left", padx=(8, 0))
         ttk.Button(
             top,
-            text="Set all character levels + stats...",
+            text="Set all levels + max stats...",
             command=self.set_all_character_levels,
         ).pack(side="left", padx=(8, 0))
         ttk.Button(
@@ -91,9 +94,6 @@ class SaveEditor:
         ttk.Entry(resources, textvariable=self.item_points_value, width=14).grid(
             row=0, column=3, padx=6
         )
-        ttk.Button(resources, text="Apply", command=self.apply_resources).grid(
-            row=0, column=4, padx=(8, 0)
-        )
 
         body = ttk.Frame(self.root, padding=(10, 0, 10, 8))
         body.pack(fill="both", expand=True)
@@ -110,8 +110,35 @@ class SaveEditor:
         self.unit_list.configure(yscrollcommand=scrollbar.set)
         self.unit_list.bind("<<ListboxSelect>>", self.on_unit_selected)
 
-        editor = ttk.Frame(body)
-        editor.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
+        editor_container = ttk.Frame(body)
+        editor_container.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
+        editor_container.columnconfigure(0, weight=1)
+        editor_container.rowconfigure(0, weight=1)
+
+        editor_canvas = tk.Canvas(editor_container, highlightthickness=0)
+        editor_canvas.grid(row=0, column=0, sticky="nsew")
+        editor_scrollbar = ttk.Scrollbar(
+            editor_container, orient="vertical", command=editor_canvas.yview
+        )
+        editor_scrollbar.grid(row=0, column=1, sticky="ns")
+        editor_canvas.configure(yscrollcommand=editor_scrollbar.set)
+
+        editor = ttk.Frame(editor_canvas)
+        editor_window = editor_canvas.create_window(
+            (0, 0), window=editor, anchor="nw"
+        )
+        editor.bind(
+            "<Configure>",
+            lambda _event: editor_canvas.configure(
+                scrollregion=editor_canvas.bbox("all")
+            ),
+        )
+        editor_canvas.bind(
+            "<Configure>",
+            lambda event: editor_canvas.itemconfigure(
+                editor_window, width=event.width
+            ),
+        )
         editor.columnconfigure(0, weight=1)
 
         character = ttk.LabelFrame(editor, text="Character", padding=8)
@@ -130,7 +157,7 @@ class SaveEditor:
         )
         ttk.Button(
             character,
-            text="Max base stats...",
+            text="Max stats...",
             command=self.max_selected_character_parameters,
         ).grid(row=0, column=6, padx=(8, 0))
         ttk.Button(
@@ -139,8 +166,27 @@ class SaveEditor:
             command=self.max_all_character_parameters,
         ).grid(row=1, column=0, columnspan=2, sticky="ew", pady=(6, 0))
 
+        stats = ttk.LabelFrame(editor, text="Character stats", padding=8)
+        stats.grid(row=1, column=0, sticky="ew", pady=(8, 0))
+        for index, name in enumerate(UNIT_STAT_NAMES):
+            row, column = divmod(index, 2)
+            label_column = column * 2
+            value = tk.StringVar()
+            self.unit_stat_vars.append(value)
+            ttk.Label(stats, text=name).grid(
+                row=row, column=label_column, sticky="w", padx=(0, 4), pady=1
+            )
+            ttk.Entry(stats, textvariable=value, width=18).grid(
+                row=row, column=label_column + 1, sticky="w", padx=(0, 18), pady=1
+            )
+        ttk.Button(
+            stats,
+            text="Apply character changes",
+            command=self.apply_character_changes,
+        ).grid(row=0, column=4, rowspan=4, sticky="ns", padx=(4, 0))
+
         weapons = ttk.LabelFrame(editor, text="Weapon mastery", padding=8)
-        weapons.grid(row=1, column=0, sticky="ew", pady=(8, 0))
+        weapons.grid(row=2, column=0, sticky="ew", pady=(8, 0))
         ttk.Label(weapons, text="Type").grid(row=0, column=0, sticky="w")
         ttk.Label(weapons, text="Level (0–101)").grid(row=0, column=1, sticky="w")
         ttk.Label(weapons, text="Aptitude (0–255)").grid(row=0, column=2, sticky="w")
@@ -159,7 +205,7 @@ class SaveEditor:
             )
 
         equipment = ttk.LabelFrame(editor, text="Equipped items", padding=8)
-        equipment.grid(row=2, column=0, sticky="ew", pady=(8, 0))
+        equipment.grid(row=3, column=0, sticky="ew", pady=(8, 0))
         ttk.Label(equipment, text="Slot").grid(row=0, column=0, sticky="w")
         ttk.Label(equipment, text="Internal item ID").grid(
             row=0, column=1, sticky="w"
@@ -196,6 +242,29 @@ class SaveEditor:
                 command=lambda item_index=index: self.edit_residents(item_index),
             ).grid(row=index + 1, column=5, padx=(8, 0), pady=1)
 
+        ttk.Button(
+            equipment,
+            text="Add one stat Innocent...",
+            command=self.add_stat_innocent_to_selected_item,
+        ).grid(
+            row=EQUIPMENT_COUNT + 1,
+            column=0,
+            columnspan=3,
+            sticky="ew",
+            pady=(6, 0),
+        )
+        ttk.Button(
+            equipment,
+            text="Batch add stat Innocents...",
+            command=self.add_stat_innocents_to_selected_unit,
+        ).grid(
+            row=EQUIPMENT_COUNT + 1,
+            column=3,
+            columnspan=3,
+            sticky="ew",
+            pady=(6, 0),
+        )
+
         ttk.Label(
             editor,
             text=(
@@ -204,7 +273,7 @@ class SaveEditor:
             ),
             wraplength=560,
             foreground="#8a4b08",
-        ).grid(row=3, column=0, sticky="w", pady=(8, 0))
+        ).grid(row=4, column=0, sticky="w", pady=(8, 0))
 
         ttk.Label(
             self.root,
@@ -271,6 +340,10 @@ class SaveEditor:
         self.unit_level_value.set(str(info["level"]))
         self.unit_mana_value.set(str(info["mana"]))
         self.class_value.set(str(info["class_id"]))
+        for variable, value in zip(
+            self.unit_stat_vars, self.document.unit_stat_values(slot)
+        ):
+            variable.set(str(value))
         for variables, values in zip(
             self.weapon_vars, self.document.weapon_values(slot)
         ):
@@ -298,20 +371,275 @@ class SaveEditor:
         for selected_index in selected_indices:
             self.unit_list.selection_set(selected_index)
 
-    def apply_resources(self) -> None:
-        if self.document is None:
+    def add_stat_innocent_to_selected_item(self) -> None:
+        document = self.document
+        selected_slot = self.selected_slot
+        if document is None or selected_slot is None:
+            messagebox.showinfo("No character selected", "Open a save file first.")
             return
+
         try:
-            hl = self._integer(self.hl_value.get(), "HL")
-            item_points = self._integer(
-                self.item_points_value.get(), "Item Points"
-            )
-            self.document.set_hl(hl)
-            self.document.set_item_points(item_points)
+            self._apply_current_unit()
         except ValueError as error:
-            messagebox.showerror("Invalid resource values", str(error))
+            messagebox.showerror(
+                "Invalid character or equipment values",
+                str(error),
+                parent=self.root,
+            )
             return
-        self.status_text.set("Changes applied")
+
+        items = document.equipment_values(selected_slot)
+        item_options: dict[str, int] = {}
+        for index, item in enumerate(items):
+            if item[0] == 0:
+                continue
+            try:
+                capacity = document.equipment_resident_capacity(
+                    selected_slot, index
+                )
+            except ValueError as error:
+                messagebox.showerror(
+                    "Invalid item Pop capacity", str(error), parent=self.root
+                )
+                return
+            if capacity == 0:
+                continue
+            residents = document.resident_values(selected_slot, index)
+            population = sum(
+                resident[0] != 0 for resident in residents[:capacity]
+            )
+            if population < capacity:
+                item_options[
+                    f"Item {index + 1} (ID {item[0]}, Pop {population}/{capacity})"
+                ] = index
+        if not item_options:
+            messagebox.showinfo(
+                "No resident slots available",
+                "Equip an item with available resident Pop capacity before "
+                "adding a stat Innocent.",
+                parent=self.root,
+            )
+            return
+
+        innocent_options = {
+            f"{name} ({stat})": innocent_id
+            for innocent_id, name, stat in STAT_INNOCENT_TYPES
+        }
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Add a stat Innocent")
+        dialog.transient(self.root)
+        dialog.grab_set()
+
+        ttk.Label(dialog, text="Equipped item").grid(
+            row=0, column=0, padx=10, pady=(10, 4), sticky="w"
+        )
+        item_value = tk.StringVar(value=next(iter(item_options)))
+        ttk.Combobox(
+            dialog,
+            textvariable=item_value,
+            values=list(item_options),
+            state="readonly",
+            width=28,
+        ).grid(row=0, column=1, padx=(4, 10), pady=(10, 4))
+
+        ttk.Label(dialog, text="Stat Innocent").grid(
+            row=1, column=0, padx=10, pady=4, sticky="w"
+        )
+        innocent_value = tk.StringVar(value="Gladiator (ATK)")
+        ttk.Combobox(
+            dialog,
+            textvariable=innocent_value,
+            values=list(innocent_options),
+            state="readonly",
+            width=28,
+        ).grid(row=1, column=1, padx=(4, 10), pady=4)
+
+        ttk.Label(
+            dialog,
+            text=(
+                f"Adds one subdued Innocent at level "
+                f"{MAX_STAT_INNOCENT_LEVEL:,} to an empty active Pop slot. "
+                "Run again to add another of the same type."
+            ),
+            wraplength=360,
+            padding=(10, 6, 10, 4),
+        ).grid(row=2, column=0, columnspan=2, sticky="w")
+
+        buttons = ttk.Frame(dialog, padding=(10, 4, 10, 10))
+        buttons.grid(row=3, column=0, columnspan=2, sticky="e")
+
+        def add_innocent() -> None:
+            item_index = item_options.get(item_value.get())
+            innocent_id = innocent_options.get(innocent_value.get())
+            if item_index is None or innocent_id is None:
+                messagebox.showerror(
+                    "Invalid selection",
+                    "Choose an equipped item and stat Innocent.",
+                    parent=dialog,
+                )
+                return
+
+            try:
+                resident_index = document.add_stat_innocent_to_equipment(
+                    selected_slot, item_index, innocent_id
+                )
+            except ValueError as error:
+                messagebox.showerror(
+                    "Could not add stat Innocent", str(error), parent=dialog
+                )
+                return
+
+            self._show_unit(selected_slot)
+            innocent_name = innocent_value.get()
+            item_name = item_value.get()
+            self.status_text.set(
+                f"Added {innocent_name} to {item_name}, resident slot "
+                f"{resident_index + 1}"
+            )
+            dialog.destroy()
+            messagebox.showinfo(
+                "Stat Innocent added",
+                f"Added {innocent_name} to {item_name}, resident slot "
+                f"{resident_index + 1}.",
+                parent=self.root,
+            )
+
+        ttk.Button(buttons, text="Cancel", command=dialog.destroy).pack(
+            side="right"
+        )
+        ttk.Button(buttons, text="Add", command=add_innocent).pack(
+            side="right", padx=(0, 8)
+        )
+        dialog.wait_window()
+
+    def add_stat_innocents_to_selected_unit(self) -> None:
+        if self.document is None or self.selected_slot is None:
+            messagebox.showinfo("No character selected", "Open a save file first.")
+            return
+
+        document = self.document
+        selected_slot = self.selected_slot
+        unit_name = document.unit_info(selected_slot)["name"]
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Batch add stat Innocents")
+        dialog.transient(self.root)
+        dialog.grab_set()
+
+        mode = tk.StringVar(value="selected")
+        ttk.Label(
+            dialog,
+            text=f"Add subdued level-{MAX_STAT_INNOCENT_LEVEL:,} Innocents to "
+            f"empty active Pop slots on {unit_name}'s equipped items.",
+            wraplength=420,
+            padding=(10, 10, 10, 6),
+        ).grid(row=0, column=0, columnspan=2, sticky="w")
+        ttk.Radiobutton(
+            dialog,
+            text="Fill all available slots, cycling through selected types",
+            variable=mode,
+            value="selected",
+        ).grid(row=1, column=0, columnspan=2, padx=10, pady=3, sticky="w")
+        ttk.Radiobutton(
+            dialog,
+            text="Randomly fill every available slot (duplicates allowed)",
+            variable=mode,
+            value="random",
+        ).grid(row=2, column=0, columnspan=2, padx=10, pady=3, sticky="w")
+
+        type_variables: list[tuple[int, tk.BooleanVar]] = []
+        type_checkbuttons: list[ttk.Checkbutton] = []
+        for index, (innocent_id, name, stat) in enumerate(STAT_INNOCENT_TYPES):
+            variable = tk.BooleanVar(value=True)
+            type_variables.append((innocent_id, variable))
+            checkbutton = ttk.Checkbutton(
+                dialog,
+                text=f"{name} ({stat})",
+                variable=variable,
+            )
+            checkbutton.grid(
+                row=3 + index // 2,
+                column=index % 2,
+                padx=10,
+                pady=2,
+                sticky="w",
+            )
+            type_checkbuttons.append(checkbutton)
+
+        def update_type_controls() -> None:
+            state = "normal" if mode.get() == "selected" else "disabled"
+            for checkbutton in type_checkbuttons:
+                checkbutton.configure(state=state)
+
+        for child in dialog.winfo_children():
+            if isinstance(child, ttk.Radiobutton):
+                child.configure(command=update_type_controls)
+
+        buttons = ttk.Frame(dialog, padding=(10, 6, 10, 10))
+        buttons.grid(row=7, column=0, columnspan=2, sticky="e")
+
+        def add_innocents() -> None:
+            randomize = mode.get() == "random"
+            innocent_ids = tuple(
+                innocent_id
+                for innocent_id, variable in type_variables
+                if variable.get()
+            )
+            if not randomize and not innocent_ids:
+                messagebox.showwarning(
+                    "Choose Innocent types",
+                    "Select at least one stat Innocent type.",
+                    parent=dialog,
+                )
+                return
+
+            try:
+                self._apply_current_unit()
+                added_count, updated_items, incomplete_items = (
+                    document.add_stat_innocents_to_equipped_items(
+                        selected_slot,
+                        innocent_ids=None if randomize else innocent_ids,
+                        randomize=randomize,
+                    )
+                )
+            except ValueError as error:
+                messagebox.showerror(
+                    "Could not add stat Innocents", str(error), parent=dialog
+                )
+                return
+
+            self._show_unit(selected_slot)
+            if added_count == 0:
+                if randomize:
+                    message = (
+                        "No stat Innocents were added. Equipped items have no "
+                        "empty active Pop slots."
+                    )
+                else:
+                    message = (
+                        "No stat Innocents were added. Equipped items have no "
+                        "empty active Pop slots."
+                    )
+            else:
+                message = (
+                    f"Added {added_count} stat Innocents across {updated_items} "
+                    "equipped item(s)."
+                )
+                if incomplete_items:
+                    message += (
+                        f"\n{incomplete_items} item(s) still lack selected "
+                        "types because they had too few empty active Pop slots."
+                    )
+            self.status_text.set(message.replace("\n", " "))
+            dialog.destroy()
+            messagebox.showinfo("Stat Innocents added", message, parent=self.root)
+
+        ttk.Button(buttons, text="Cancel", command=dialog.destroy).pack(
+            side="right"
+        )
+        ttk.Button(buttons, text="Add", command=add_innocents).pack(
+            side="right", padx=(0, 8)
+        )
+        dialog.wait_window()
 
     def edit_residents(self, item_index: int) -> None:
         if self.document is None or self.selected_slot is None:
@@ -321,15 +649,51 @@ class SaveEditor:
         document = self.document
         selected_slot = self.selected_slot
         item_id = document.equipment_values(selected_slot)[item_index][0]
+        if item_id == 0:
+            messagebox.showinfo(
+                "No equipped item",
+                "Equip an item before editing its residents.",
+                parent=self.root,
+            )
+            return
+        residents = document.resident_values(selected_slot, item_index)
+        try:
+            capacity = document.equipment_resident_capacity(
+                selected_slot, item_index
+            )
+        except ValueError as error:
+            messagebox.showerror(
+                "Invalid item Pop capacity", str(error), parent=self.root
+            )
+            return
+        if capacity == 0:
+            messagebox.showinfo(
+                "No resident slots",
+                "This item has no resident Pop capacity.",
+                parent=self.root,
+            )
+            return
         unit_name = document.unit_info(selected_slot)["name"]
+
+        def apply_residents(
+            values: list[tuple[int, int, int, bool]]
+        ) -> None:
+            document.set_residents(
+                selected_slot,
+                item_index,
+                values + residents[capacity:],
+            )
+
         self._edit_resident_values(
             self.root,
             f"Residents - {unit_name} - Item {item_index + 1}",
-            f"Item ID {item_id} - edit the nine resident slots",
-            document.resident_values(selected_slot, item_index),
-            lambda values: document.set_residents(
-                selected_slot, item_index, values
+            (
+                f"Item ID {item_id} - active Pop "
+                f"{sum(resident[0] != 0 for resident in residents[:capacity])}"
+                f"/{capacity}"
             ),
+            residents[:capacity],
+            apply_residents,
         )
 
     def _edit_resident_values(
@@ -391,11 +755,11 @@ class SaveEditor:
             dialog,
             text="IDs are raw game values; 0 means empty. Other resident data is preserved.",
             padding=(10, 6, 10, 4),
-        ).grid(row=ITEM_RESIDENT_COUNT + 2, column=0, columnspan=5, sticky="w")
+        ).grid(row=len(values) + 2, column=0, columnspan=5, sticky="w")
 
         buttons = ttk.Frame(dialog, padding=(10, 4, 10, 10))
         buttons.grid(
-            row=ITEM_RESIDENT_COUNT + 3, column=0, columnspan=5, sticky="e"
+            row=len(values) + 3, column=0, columnspan=5, sticky="e"
         )
 
         def apply_residents() -> None:
@@ -584,7 +948,8 @@ class SaveEditor:
             if not messagebox.askyesno(
                 "Move all item residents",
                 "Move every non-empty resident from equipped items and "
-                "unequipped items in the saved item list into free Innocence "
+                "unequipped items in the saved item list, up to each item's "
+                "active Pop capacity, into free Innocence "
                 "Warehouse slots? Equipped residents are moved first. Hostage "
                 "Negotiators and other Unique Innocents (IDs 202-252 with "
                 "value 1) "
@@ -663,8 +1028,8 @@ class SaveEditor:
             return
         if not messagebox.askyesno(
             "Subdue all residents",
-            "Mark every non-empty resident on equipped items as subdued? "
-            "This includes all army and reserve characters.",
+            "Mark every non-empty active Pop resident on equipped items as "
+            "subdued? This includes all army and reserve characters.",
             parent=self.root,
         ):
             return
@@ -732,20 +1097,21 @@ class SaveEditor:
         if level is None:
             return
         if not messagebox.askyesno(
-            "Confirm approximate level and stat change",
+            "Confirm level and max stat change",
             f"Set every army and reserve character to level {level} and "
-            "scale its saved base growth stats by the new/current level ratio? "
-            "This is approximate, not the game's exact class and reincarnation "
-            "growth calculation. Equipment, aptitudes, extracts, and other "
-            "stat sources are not changed. Save a backup first.",
+            f"set HP, SP, ATK, DEF, INT, RES, HIT, SPD, and their base values "
+            f"to {MAX_UNIT_STAT_VALUE:,}? The game recalculates current stats "
+            "from base values when loading. Current HP/SP are updated only if "
+            "they were full or exceed the new maximum. Equipment, aptitudes, "
+            "extracts, and other bonuses are separate. Save a backup first.",
             parent=self.root,
         ):
             return
 
         try:
             self._apply_current_unit(apply_level=False)
-            updated_count = (
-                self.document.set_all_unit_levels_and_approximate_stats(level)
+            level_count, stat_count = (
+                self.document.set_all_unit_levels_and_max_stats(level)
             )
         except ValueError as error:
             messagebox.showerror(
@@ -757,7 +1123,8 @@ class SaveEditor:
         if self.selected_slot is not None:
             self._show_unit(self.selected_slot)
         self.status_text.set(
-            f"Character levels and approximate parameters updated: {updated_count}"
+            f"Character levels updated: {level_count}; "
+            f"max stats updated: {stat_count}"
         )
 
     def max_selected_character_parameters(self) -> None:
@@ -769,60 +1136,74 @@ class SaveEditor:
 
         info = self.document.unit_info(self.selected_slot)
         if not messagebox.askyesno(
-            "Set character base stats",
-            f"Raise {info['name']}'s saved base level-growth stats to at least "
-            f"{MAX_BASE_STAT_VALUE:,}? This changes HP, SP, ATK, DEF, INT, RES, "
-            "HIT, and SPD, while preserving any higher values. Equipment, "
-            "aptitudes, extracts, and other bonuses are separate. HP/SP may "
-            "have higher game caps. Save a backup first.",
+            "Set character stats",
+            f"Set {info['name']}'s saved HP, SP, ATK, DEF, INT, RES, HIT, and "
+            f"SPD and their base values to {MAX_UNIT_STAT_VALUE:,}? The game "
+            "recalculates current stats from base values when loading. Values "
+            "above this cap will be reduced. Current HP/SP are updated only "
+            "if they were full or exceed the new maximum. Equipment, "
+            "aptitudes, extracts, and other bonuses are separate. Save a "
+            "backup first.",
             parent=self.root,
         ):
             return
 
         try:
             self._apply_current_unit(apply_level=False)
-            changed = self.document.set_unit_base_stats(self.selected_slot)
+            changed = self.document.set_unit_stats_to_target(self.selected_slot)
         except ValueError as error:
             messagebox.showerror(
-                "Could not set character base stats", str(error), parent=self.root
+                "Could not set character stats", str(error), parent=self.root
             )
             return
 
         self._show_unit(self.selected_slot)
         self.status_text.set(
-            "Selected character base stats raised to at least 10,000,000"
+            f"Selected character stats set to "
+            f"{MAX_UNIT_STAT_VALUE:,}"
             if changed
-            else "Selected character base stats were already at or above 10,000,000"
+            else f"Selected character stats were already at the "
+            f"{MAX_UNIT_STAT_VALUE:,} cap"
         )
+
+    def apply_character_changes(self) -> None:
+        try:
+            self._apply_current_unit()
+        except ValueError as error:
+            messagebox.showerror(
+                "Invalid character values", str(error), parent=self.root
+            )
 
     def max_all_character_parameters(self) -> None:
         if self.document is None:
             messagebox.showinfo("No save loaded", "Open a save file first.")
             return
         if not messagebox.askyesno(
-            "Set all character base stats",
-            f"Raise every army and reserve character's saved base level-growth "
-            f"stats to at least {MAX_BASE_STAT_VALUE:,}? This changes HP, SP, "
-            "ATK, DEF, INT, RES, HIT, and SPD, while preserving any higher "
-            "values. Equipment, aptitudes, extracts, and other bonuses are "
-            "separate. HP/SP may have higher game caps. Save a backup first.",
+            "Set all character stats",
+            f"Set every army and reserve character's HP, SP, ATK, DEF, INT, "
+            f"RES, HIT, SPD, and corresponding base stats to "
+            f"{MAX_UNIT_STAT_VALUE:,}? The game recalculates current stats "
+            "from base values when loading. Values above this cap will be "
+            "reduced. Current HP/SP are updated only if they were full or "
+            "exceed the new maximum. Equipment, aptitudes, extracts, and "
+            "other bonuses are separate. Save a backup first.",
             parent=self.root,
         ):
             return
 
         try:
             self._apply_current_unit(apply_level=False)
-            updated_count = self.document.set_all_unit_base_stats()
+            updated_count = self.document.set_all_unit_stats_to_target()
         except ValueError as error:
             messagebox.showerror(
-                "Could not set character base stats", str(error), parent=self.root
+                "Could not set character stats", str(error), parent=self.root
             )
             return
 
         if self.selected_slot is not None:
             self._show_unit(self.selected_slot)
         self.status_text.set(
-            f"Character base stats raised to at least 10,000,000: "
+            f"Character stats set to {MAX_UNIT_STAT_VALUE:,}: "
             f"{updated_count} characters"
         )
 
@@ -851,8 +1232,21 @@ class SaveEditor:
             )
             for item_id, item_level, item_type, rank in self.equipment_vars
         ]
-        self.document.set_unit(self.selected_slot, level, mana, weapons)
+        unit_stats = [
+            self._integer(variable.get(), name)
+            for name, variable in zip(UNIT_STAT_NAMES, self.unit_stat_vars)
+        ]
+        if unit_stats == self.document.unit_stat_values(self.selected_slot):
+            unit_stats = None
+        self.document.set_unit(
+            self.selected_slot, level, mana, weapons, unit_stats
+        )
         self.document.set_equipment(self.selected_slot, equipment)
+        for variable, value in zip(
+            self.unit_stat_vars,
+            self.document.unit_stat_values(self.selected_slot),
+        ):
+            variable.set(str(value))
         info = self.document.unit_info(self.selected_slot)
         selected_indices = self.unit_list.curselection()
         list_index = self.unit_slots.index(self.selected_slot)

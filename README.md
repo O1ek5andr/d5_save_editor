@@ -22,19 +22,24 @@ Open `Save_###.sav` or `AutoSave.sav` from:
 The first version edits:
 
 - HL (64-bit) and Item Points
-- Character level and Mana
-- A batch action to set levels for all army and reserve characters while
-  approximately scaling saved base growth stats
-- Actions to raise one character's or all army/reserve characters' base growth
-  stats to at least 10,000,000, preserving any higher values
+- Character level, Mana, and editable saved stats (HP, SP, ATK, DEF, INT, RES,
+  HIT, and SPD)
+- A batch action to set levels for all army and reserve characters and set
+  their current and base stats to the 10,000,000 cap
+- Actions to set one character's or all army/reserve characters' saved stats
+  to the 10,000,000 cap
 - Ten weapon mastery levels and aptitudes
 - The five equipped-item IDs, levels, types, and ranks for a selected character
 - A batch action to set equipped-item levels across army and reserve characters
-- Nine resident slots on each equipped item, including resident ID, unsubdued
-  level, maximum growth, and subdued state
-- A batch action to move all non-empty residents from equipped and unequipped
-  saved items into free Innocence Warehouse slots, leaving one slot empty
-- A bulk action to subdue all non-empty residents on equipped items for every
+- The serialized resident records on each equipped item, including resident
+  ID, unsubdued level, maximum growth, and subdued state; resident actions
+  respect each item's stored Pop capacity
+- Actions to add a selected stat Innocent to one equipped item, or all missing
+  stat Innocent types to the selected character's equipped items
+- A batch action to move active residents (up to each item's stored Pop
+  capacity) from equipped and unequipped saved items into free Innocence
+  Warehouse slots, leaving one slot empty
+- A bulk action to subdue active residents on equipped items for every
   army and reserve character
 - A separate Innocence Warehouse browser for editing existing value/growth
   fields, plus a bulk subdued action
@@ -59,22 +64,48 @@ reliably to the game's type-specific caps.
 not validate them against the game's item database, and changing an ID does not
 copy the other item's properties. Item levels can be set from 0 to 9999.
 
-Character level scaling and the 10,000,000 base-stat action target the saved
-base growth values (HP, SP, ATK, DEF, INT, RES, HIT, and SPD), not current/max
-HP/SP or equipment, aptitudes, extracts, Chara World bonuses, or other stat
-sources. The level-growth formula remains approximate. The 10,000,000 minimum
-is based on community reports for most level-grown stats; HP and SP may have
-higher game caps, so this is not their proven absolute maximum. The references
-are the
+The batch level action sets every army and reserve character to the chosen
+level and sets both current and base stat fields to exactly 10,000,000.
+Individual and batch max-stat actions also update both fields; the game
+recalculates current stats from base values on load. Editing HP/SP updates
+current HP/SP if they were full, or caps them at the new maximum. Equipment
+and other bonuses are separate. Community discussion reports a 10,000,000
+level-growth cap for most stats. Values above the editor's cap are reduced.
+The references are the
 [Steam stat discussion](https://steamcommunity.com/app/803600/discussions/0/1748980761809715801/)
 and the [D5ModKit unit-field notes](https://github.com/eraser4521/D5ModKit/blob/main/d5lib/native/d5auto.c).
 
-Click **Residents...** beside an equipped item to edit its nine resident slots.
-Resident IDs are raw game values (0 means empty); the editor preserves unmapped
-bytes in each resident record. Use **Innocence Warehouse...** for the separate
-stored innocence entries; these are not residents attached to equipped items.
+Click **Residents...** beside an equipped item to edit its active resident
+slots, limited to that item's stored Pop capacity. The serialized save has nine
+resident records per item, but records beyond Pop capacity stay hidden and are
+preserved when editing. Capacity is read from the item's save record rather
+than inferred from its rarity. Resident IDs are raw game values (0 means empty); the
+editor preserves unmapped bytes in each resident record. Use **Innocence
+Warehouse...** for the separate stored innocence entries; these are not
+residents attached to equipped items.
 Its **Subdue all...** action sets the subdued flag on eligible active entries,
 leaving Unique Innocents unchanged.
+Click **Add one stat Innocent...** to choose an equipped item with free Pop
+capacity and a named stat type. The editor adds one subdued Innocent at the
+documented 50,000 level cap to the next empty active slot; run it again to add
+another copy of that type. **Batch add stat Innocents...** lets you select one
+or more stat types to fill every available active Pop slot, cycling through
+the selection, or randomly fill each slot (duplicates allowed). The eight types are
+Dietician/HP, Master/SP, Gladiator/ATK, Sentry/DEF, Tutor/INT, Physician/RES,
+Marksman/HIT, and Coach/SPD. These actions use empty active slots only and
+never replace existing residents or alter records beyond Pop capacity. If a
+selected-type batch doesn't have enough room, it fills available active slots
+and reports the missing types. Stat Innocents affect item bonuses, not the
+character's saved base-stat
+fields, and are subject to in-game item limits. The type IDs and level cap are
+based on the
+[D5ModKit HABIT schema](https://github.com/eraser4521/D5ModKit/blob/main/d5lib/schemas/HABIT.json)
+and the [Steam Innocent guide](https://steamcommunity.com/sharedfiles/filedetails/?id=1550979800);
+verify the generated save in-game.
+Select a character to view or edit its eight saved stats in the
+**Character stats** section. Click **Apply character changes** to apply the
+edited character fields. Resource fields (HL and Item Points) are applied when
+you click **Save as new slot...**, which writes the changes to a new save file.
 
 ## Safety
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import random
 import re
 import struct
 import zlib
@@ -26,9 +27,20 @@ UNIT_USED_OFFSET = 0x0
 UNIT_NAME_OFFSET = 0xBC8
 UNIT_LEVEL_OFFSET = 0x2DFC
 UNIT_MANA_OFFSET = 0x2DF8
-# Base growth stats: HP, SP, ATK, DEF, INT, RES, HIT, SPD.
+# Current calculated stats: max HP/SP, ATK, DEF, INT, RES, HIT, and SPD.
+UNIT_STAT_NAMES = ("HP", "SP", "ATK", "DEF", "INT", "RES", "HIT", "SPD")
+UNIT_CURRENT_HP_OFFSET = 0x2CC8
+UNIT_CURRENT_SP_OFFSET = 0x2CD0
+UNIT_STAT_OFFSETS = (0x2CD8, 0x2CE0, *range(0x2CE8, 0x2D18, 8))
+# Source stats used by the game to recalculate the current values when loading.
 UNIT_BASE_STAT_OFFSETS = tuple(range(0x2D18, 0x2D58, 8))
-MAX_BASE_STAT_VALUE = 10_000_000
+UNIT_LEVEL_SCALED_STAT_OFFSETS = (
+    UNIT_CURRENT_HP_OFFSET,
+    UNIT_CURRENT_SP_OFFSET,
+    *UNIT_STAT_OFFSETS,
+    *UNIT_BASE_STAT_OFFSETS,
+)
+MAX_UNIT_STAT_VALUE = 10_000_000
 UNIT_WEAPON_OFFSET = 0x2DA8
 WEAPON_COUNT = 10
 WEAPON_SIZE = 8
@@ -41,6 +53,7 @@ EQUIPMENT_ID_OFFSET = 0x128
 EQUIPMENT_LEVEL_COPY_OFFSET = 0x12C
 EQUIPMENT_LEVEL_OFFSET = 0x13E
 EQUIPMENT_TYPE_OFFSET = 0x147
+EQUIPMENT_RESIDENT_CAPACITY_OFFSET = 0x148
 EQUIPMENT_RANK_OFFSET = 0x14C
 ITEM_RESIDENT_OFFSET = 0x04
 ITEM_RESIDENT_SIZE = 0x14
@@ -49,6 +62,18 @@ ITEM_RESIDENT_ID_OFFSET = 0x00
 ITEM_RESIDENT_LEVEL_OFFSET = 0x04
 ITEM_RESIDENT_GROWTH_OFFSET = 0x08
 ITEM_RESIDENT_SUBDUED_OFFSET = 0x13
+STAT_INNOCENT_TYPES = (
+    (1, "Dietician", "HP"),
+    (2, "Master", "SP"),
+    (3, "Gladiator", "ATK"),
+    (4, "Sentry", "DEF"),
+    (5, "Tutor", "INT"),
+    (6, "Physician", "RES"),
+    (7, "Marksman", "HIT"),
+    (8, "Coach", "SPD"),
+)
+STAT_INNOCENT_IDS = tuple(innocent_id for innocent_id, _, _ in STAT_INNOCENT_TYPES)
+MAX_STAT_INNOCENT_LEVEL = 50_000
 INNOCENCE_WAREHOUSE_OFFSET = 0x87A3EC
 INNOCENCE_WAREHOUSE_COUNT = 256
 INNOCENCE_WAREHOUSE_TRANSFER_CAPACITY = INNOCENCE_WAREHOUSE_COUNT - 1
@@ -275,6 +300,13 @@ class SaveDocument:
             "class_id": class_id,
         }
 
+    def unit_stat_values(self, slot: int) -> list[int]:
+        base = self._unit_base(slot)
+        return [
+            struct.unpack_from("<Q", self.state, base + offset)[0]
+            for offset in UNIT_STAT_OFFSETS
+        ]
+
     def weapon_values(self, slot: int) -> list[tuple[int, int]]:
         base = self._unit_base(slot) + UNIT_WEAPON_OFFSET
         return [
@@ -291,6 +323,7 @@ class SaveDocument:
         level: int,
         mana: int,
         weapon_values: list[tuple[int, int]],
+        unit_stats: list[int] | None = None,
     ) -> None:
         self._validate_range(level, 1, MAX_LEVEL, "Level")
         self._validate_range(mana, 0, 0xFFFFFFFF, "Mana")
@@ -301,14 +334,24 @@ class SaveDocument:
                 weapon_level, 0, MAX_WEAPON_LEVEL, "Weapon level"
             )
             self._validate_range(aptitude, 0, 0xFF, "Weapon aptitude")
+        if unit_stats is not None:
+            if len(unit_stats) != len(UNIT_STAT_OFFSETS):
+                raise ValueError(
+                    f"exactly {len(UNIT_STAT_OFFSETS)} character stats are required"
+                )
+            for name, value in zip(UNIT_STAT_NAMES, unit_stats):
+                self._validate_range(value, 0, 0xFFFFFFFFFFFFFFFF, name)
 
         base = self._unit_base(slot)
         current_level = struct.unpack_from(
             "<H", self.state, base + UNIT_LEVEL_OFFSET
         )[0]
-        parameter_updates = self._scaled_base_stat_updates(
-            base, current_level, level
-        )
+        if unit_stats is None:
+            parameter_updates = self._scaled_unit_stat_updates(
+                base, current_level, level
+            )
+        else:
+            parameter_updates = self._unit_stat_write_updates(base, unit_stats)
         struct.pack_into("<H", self.state, base + UNIT_LEVEL_OFFSET, level)
         struct.pack_into("<I", self.state, base + UNIT_MANA_OFFSET, mana)
         for offset, value in parameter_updates:
@@ -330,7 +373,7 @@ class SaveDocument:
             level_offset = base + UNIT_LEVEL_OFFSET
             current_level = struct.unpack_from("<H", self.state, level_offset)[0]
             parameter_updates.extend(
-                self._scaled_base_stat_updates(base, current_level, level)
+                self._scaled_unit_stat_updates(base, current_level, level)
             )
 
             if current_level != level:
@@ -343,19 +386,48 @@ class SaveDocument:
             struct.pack_into("<Q", self.state, offset, value)
         return changed_count
 
-    def set_unit_base_stats(self, slot: int) -> bool:
+    def set_all_unit_levels_and_max_stats(self, level: int) -> tuple[int, int]:
+        self._validate_range(level, 1, MAX_LEVEL, "Level")
+        level_updates: list[tuple[int, int]] = []
+        stat_updates: list[tuple[int, int]] = []
+        changed_level_count = 0
+        changed_stat_slots = set()
+        max_stats = [MAX_UNIT_STAT_VALUE] * len(UNIT_STAT_OFFSETS)
+
+        for slot in self.unit_slots():
+            base = self._unit_base(slot)
+            level_offset = base + UNIT_LEVEL_OFFSET
+            current_level = struct.unpack_from("<H", self.state, level_offset)[0]
+            if current_level != level:
+                level_updates.append((level_offset, level))
+                changed_level_count += 1
+
+            unit_updates = self._unit_stat_write_updates(base, max_stats)
+            if unit_updates:
+                changed_stat_slots.add(slot)
+                stat_updates.extend(unit_updates)
+
+        for offset, value in level_updates:
+            struct.pack_into("<H", self.state, offset, value)
+        for offset, value in stat_updates:
+            struct.pack_into("<Q", self.state, offset, value)
+        return changed_level_count, len(changed_stat_slots)
+
+    def set_unit_stats_to_target(self, slot: int) -> bool:
         base = self._unit_base(slot)
-        updates = self._base_stat_max_updates(base)
+        values = [MAX_UNIT_STAT_VALUE] * len(UNIT_STAT_OFFSETS)
+        updates = self._unit_stat_write_updates(base, values)
         for offset, value in updates:
             struct.pack_into("<Q", self.state, offset, value)
         return bool(updates)
 
-    def set_all_unit_base_stats(self) -> int:
+    def set_all_unit_stats_to_target(self) -> int:
         updates: list[tuple[int, int]] = []
         changed_slots = set()
         for slot in self.unit_slots():
             base = self._unit_base(slot)
-            unit_updates = self._base_stat_max_updates(base)
+            values = [MAX_UNIT_STAT_VALUE] * len(UNIT_STAT_OFFSETS)
+            unit_updates = self._unit_stat_write_updates(base, values)
             if unit_updates:
                 changed_slots.add(slot)
                 updates.extend(unit_updates)
@@ -364,16 +436,34 @@ class SaveDocument:
             struct.pack_into("<Q", self.state, offset, value)
         return len(changed_slots)
 
-    def _base_stat_max_updates(self, base: int) -> list[tuple[int, int]]:
+    def _unit_stat_write_updates(
+        self, base: int, values: list[int]
+    ) -> list[tuple[int, int]]:
         updates = []
-        for relative_offset in UNIT_BASE_STAT_OFFSETS:
-            offset = base + relative_offset
-            current_value = struct.unpack_from("<Q", self.state, offset)[0]
-            if current_value < MAX_BASE_STAT_VALUE:
-                updates.append((offset, MAX_BASE_STAT_VALUE))
+        for offset, value in zip(UNIT_STAT_OFFSETS, values):
+            full_offset = base + offset
+            if struct.unpack_from("<Q", self.state, full_offset)[0] != value:
+                updates.append((full_offset, value))
+
+        for offset, value in zip(UNIT_BASE_STAT_OFFSETS, values):
+            full_offset = base + offset
+            if struct.unpack_from("<Q", self.state, full_offset)[0] != value:
+                updates.append((full_offset, value))
+
+        for current_offset, max_offset, new_max in (
+            (UNIT_CURRENT_HP_OFFSET, UNIT_STAT_OFFSETS[0], values[0]),
+            (UNIT_CURRENT_SP_OFFSET, UNIT_STAT_OFFSETS[1], values[1]),
+        ):
+            current = struct.unpack_from("<Q", self.state, base + current_offset)[0]
+            old_max = struct.unpack_from("<Q", self.state, base + max_offset)[0]
+            new_current = (
+                new_max if current == old_max else min(current, new_max)
+            )
+            if current != new_current:
+                updates.append((base + current_offset, new_current))
         return updates
 
-    def _scaled_base_stat_updates(
+    def _scaled_unit_stat_updates(
         self, base: int, current_level: int, new_level: int
     ) -> list[tuple[int, int]]:
         if current_level == 0:
@@ -384,7 +474,7 @@ class SaveDocument:
             )
 
         updates = []
-        for relative_offset in UNIT_BASE_STAT_OFFSETS:
+        for relative_offset in UNIT_LEVEL_SCALED_STAT_OFFSETS:
             offset = base + relative_offset
             current_value = struct.unpack_from("<Q", self.state, offset)[0]
             scaled_value = (
@@ -467,7 +557,7 @@ class SaveDocument:
         item_bases.extend(self._item_storage_bases())
 
         for item_base in item_bases:
-            for index in range(ITEM_RESIDENT_COUNT):
+            for index in range(self._resident_capacity_at(item_base)):
                 resident = (
                     item_base
                     + ITEM_RESIDENT_OFFSET
@@ -517,15 +607,21 @@ class SaveDocument:
     def set_equipment(self, slot: int, values: list[tuple[int, int, int, int]]) -> None:
         if len(values) != EQUIPMENT_COUNT:
             raise ValueError(f"exactly {EQUIPMENT_COUNT} equipment entries are required")
-        for item_id, item_level, item_type, rank in values:
-            self._validate_range(item_id, 0, 0xFFFF, "Item ID")
-            self._validate_range(
-                item_level, 0, MAX_EQUIPMENT_LEVEL, "Item level"
-            )
-            self._validate_range(item_type, 0, 0xFF, "Item type")
-            self._validate_range(rank, 0, MAX_EQUIPMENT_RANK, "Item rank")
-
         base = self._unit_base(slot) + EQUIPMENT_OFFSET
+        current_values = self.equipment_values(slot)
+        for current, proposed in zip(current_values, values):
+            item_id, item_level, item_type, rank = proposed
+            if item_id != current[0]:
+                self._validate_range(item_id, 0, 0xFFFF, "Item ID")
+            if item_level != current[1]:
+                self._validate_range(
+                    item_level, 0, MAX_EQUIPMENT_LEVEL, "Item level"
+                )
+            if item_type != current[2]:
+                self._validate_range(item_type, 0, 0xFF, "Item type")
+            if rank != current[3]:
+                self._validate_range(rank, 0, MAX_EQUIPMENT_RANK, "Item rank")
+
         for index, (item_id, item_level, item_type, rank) in enumerate(values):
             item = base + index * EQUIPMENT_SIZE
             struct.pack_into("<H", self.state, item + EQUIPMENT_ID_OFFSET, item_id)
@@ -564,6 +660,12 @@ class SaveDocument:
     ) -> list[tuple[int, int, int, bool]]:
         return self._resident_values_at(self._item_base(slot, item_index))
 
+    def equipment_resident_capacity(self, slot: int, item_index: int) -> int:
+        item_base = self._item_base(slot, item_index)
+        if self._item_values(item_base)[0] == 0:
+            return 0
+        return self._resident_capacity_at(item_base)
+
     def _resident_values_at(self, item_base: int) -> list[tuple[int, int, int, bool]]:
         values = []
         for index in range(ITEM_RESIDENT_COUNT):
@@ -584,6 +686,15 @@ class SaveDocument:
             )
         return values
 
+    def _resident_capacity_at(self, item_base: int) -> int:
+        capacity = self.state[item_base + EQUIPMENT_RESIDENT_CAPACITY_OFFSET]
+        if capacity > ITEM_RESIDENT_COUNT:
+            raise ValueError(
+                f"item resident capacity {capacity} exceeds the "
+                f"{ITEM_RESIDENT_COUNT}-slot save record"
+            )
+        return capacity
+
     def set_residents(
         self,
         slot: int,
@@ -591,6 +702,112 @@ class SaveDocument:
         values: list[tuple[int, int, int, bool]],
     ) -> None:
         self._set_residents_at(self._item_base(slot, item_index), values)
+
+    def add_stat_innocent_to_equipment(
+        self, slot: int, item_index: int, innocent_id: int
+    ) -> int:
+        self._validate_range(innocent_id, 0, 0xFFFF, "Stat Innocent ID")
+        if innocent_id not in STAT_INNOCENT_IDS:
+            raise ValueError("select a supported stat Innocent")
+
+        item_base = self._item_base(slot, item_index)
+        if self._item_values(item_base)[0] == 0:
+            raise ValueError(f"equipped item slot {item_index + 1} is empty")
+
+        residents = self._resident_values_at(item_base)
+        capacity = self._resident_capacity_at(item_base)
+        resident_index = next(
+            (
+                index
+                for index, resident in enumerate(residents[:capacity])
+                if resident[0] == 0
+            ),
+            None,
+        )
+        if resident_index is None:
+            raise ValueError(
+                f"equipped item slot {item_index + 1} has no empty resident "
+                f"slots (Pop capacity {capacity})"
+            )
+
+        residents[resident_index] = (
+            innocent_id,
+            MAX_STAT_INNOCENT_LEVEL,
+            0,
+            True,
+        )
+        self._set_residents_at(item_base, residents)
+        return resident_index
+
+    def add_stat_innocents_to_equipped_items(
+        self,
+        slot: int,
+        innocent_ids: tuple[int, ...] | None = None,
+        *,
+        randomize: bool = False,
+    ) -> tuple[int, int, int]:
+        if randomize and innocent_ids is not None:
+            raise ValueError("choose specific Innocents or random fill, not both")
+        selected_ids = (
+            STAT_INNOCENT_IDS if innocent_ids is None else tuple(innocent_ids)
+        )
+        if not selected_ids:
+            raise ValueError("select at least one stat Innocent")
+        for innocent_id in selected_ids:
+            self._validate_range(innocent_id, 0, 0xFFFF, "Stat Innocent ID")
+            if innocent_id not in STAT_INNOCENT_IDS:
+                raise ValueError("select supported stat Innocents")
+        selected_ids = tuple(dict.fromkeys(selected_ids))
+
+        added_count = 0
+        updated_items = 0
+        incomplete_items = 0
+
+        for item_index, item in enumerate(self.equipment_values(slot)):
+            if item[0] == 0:
+                continue
+
+            item_base = self._item_base(slot, item_index)
+            residents = self._resident_values_at(item_base)
+            capacity = self._resident_capacity_at(item_base)
+            empty_slots = [
+                index
+                for index, resident in enumerate(residents[:capacity])
+                if resident[0] == 0
+            ]
+            if randomize:
+                for resident_index in empty_slots:
+                    innocent_id = random.choice(STAT_INNOCENT_IDS)
+                    residents[resident_index] = (
+                        innocent_id,
+                        MAX_STAT_INNOCENT_LEVEL,
+                        0,
+                        True,
+                    )
+                count_to_add = len(empty_slots)
+            else:
+                for index, resident_index in enumerate(empty_slots):
+                    innocent_id = selected_ids[index % len(selected_ids)]
+                    residents[resident_index] = (
+                        innocent_id,
+                        MAX_STAT_INNOCENT_LEVEL,
+                        0,
+                        True,
+                    )
+                count_to_add = len(empty_slots)
+                present_ids = {
+                    resident_id
+                    for resident_id, _, _, _ in residents[:capacity]
+                }
+                if not set(selected_ids).issubset(present_ids):
+                    incomplete_items += 1
+
+            if count_to_add:
+                self._set_residents_at(item_base, residents)
+                added_count += count_to_add
+                updated_items += 1
+
+        return added_count, updated_items, incomplete_items
 
     def _set_residents_at(
         self, item_base: int, values: list[tuple[int, int, int, bool]]
@@ -628,9 +845,10 @@ class SaveDocument:
         subdued_count = 0
         for item_base in item_bases:
             residents = self._resident_values_at(item_base)
+            capacity = self._resident_capacity_at(item_base)
             pending = sum(
                 1
-                for resident_id, _, _, subdued in residents
+                for resident_id, _, _, subdued in residents[:capacity]
                 if resident_id != 0 and not subdued
             )
             if pending == 0:
@@ -638,8 +856,15 @@ class SaveDocument:
             self._set_residents_at(
                 item_base,
                 [
-                    (resident_id, level, growth, subdued or resident_id != 0)
-                    for resident_id, level, growth, subdued in residents
+                    (
+                        resident_id,
+                        level,
+                        growth,
+                        subdued or (index < capacity and resident_id != 0),
+                    )
+                    for index, (resident_id, level, growth, subdued) in enumerate(
+                        residents
+                    )
                 ],
             )
             subdued_count += pending
