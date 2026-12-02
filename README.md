@@ -52,25 +52,29 @@ batch transfer currently reserves one slot pending in-game validation of full
 capacity.
 If there are more residents than transfer slots, it moves equipped residents
 first, then moves what fits from unequipped items and leaves the rest on their
-items. Warehouse subduing uses the item-resident flag at byte `+0x13`; the
-earlier `+0x03` mapping caused a crash when applied to all entries. The
-corrected mapping still needs in-game validation. Unique Innocents (IDs 202
-through 252 with value 1) are protected from transfer and bulk subduing; the
-green Hostage Negotiator in the supplied screenshot maps to ID 229. Ordinary
-Innocents can also have value 1, so the ID range is checked too. Power
-maximization is not available because the record IDs have not been mapped
-reliably to the game's type-specific caps.
+items. Maximized residents on equipped items are left in place when their
+saved value reaches a known type cap; the same residents on unequipped items
+can still be moved. This check uses known caps from the
+[D5ModKit HABIT schema](https://github.com/eraser4521/D5ModKit/blob/main/d5lib/schemas/HABIT.json)
+and applies to the saved level/value field, not the separate growth field.
+Warehouse subduing uses the item-resident flag at byte `+0x13`; the earlier
+`+0x03` mapping caused a crash when applied to all entries. The corrected
+mapping still needs in-game validation. Any resident whose saved amount is 1
+is protected from transfer, regardless of ID, to avoid moving special
+Innocents whose IDs are not mapped. Bulk subduing still skips known Unique
+Innocents (IDs 202 through 252 with value 1); the green Hostage Negotiator in
+the supplied screenshot maps to ID 229.
 `SystemSave.sav` is not edited. Equipment IDs are raw game IDs; the editor does
 not validate them against the game's item database, and changing an ID does not
 copy the other item's properties. Item levels can be set from 0 to 9999.
 
 The batch level action sets every army and reserve character to the chosen
-level and sets both current and base stat fields to exactly 10,000,000.
-Individual and batch max-stat actions also update both fields; the game
-recalculates current stats from base values on load. Editing HP/SP updates
-current HP/SP if they were full, or caps them at the new maximum. Equipment
-and other bonuses are separate. Community discussion reports a 10,000,000
-level-growth cap for most stats. Values above the editor's cap are reduced.
+level and raises both current and base stat fields to at least 10,000,000.
+Individual and batch max-stat actions also raise both fields to that minimum;
+values already above 10,000,000 are preserved. The game recalculates current
+stats from base values on load. Editing HP/SP updates current HP/SP if they
+were full, or caps them at the new maximum. Equipment and other bonuses are
+separate.
 The references are the
 [Steam stat discussion](https://steamcommunity.com/app/803600/discussions/0/1748980761809715801/)
 and the [D5ModKit unit-field notes](https://github.com/eraser4521/D5ModKit/blob/main/d5lib/native/d5auto.c).
@@ -86,13 +90,14 @@ residents attached to equipped items.
 Its **Subdue all...** action sets the subdued flag on eligible active entries,
 leaving Unique Innocents unchanged.
 Click **Add one stat Innocent...** to choose an equipped item with free Pop
-capacity and a named stat type. The editor adds one subdued Innocent at the
-documented 50,000 level cap to the next empty active slot; run it again to add
-another copy of that type. **Batch add stat Innocents...** lets you select one
-or more stat types to fill every available active Pop slot, cycling through
-the selection, or randomly fill each slot (duplicates allowed). The eight types are
-Dietician/HP, Master/SP, Gladiator/ATK, Sentry/DEF, Tutor/INT, Physician/RES,
-Marksman/HIT, and Coach/SPD. These actions use empty active slots only and
+capacity and a named single-stat type. The editor adds one subdued Innocent at
+the documented 50,000 level cap to the next empty active slot; run it again to
+add another copy of that type. **Batch add stat Innocents...** lets you select
+one or more stat-boosting types to fill every available active Pop slot,
+cycling through the selection, or randomly fill each slot (duplicates
+allowed). It includes the eight single-stat types plus seven dual-stat types:
+Muscleman, Sprinter, Nerd, Hard Worker, Patient, Pugilist, and Sniper. These
+actions use empty active slots only and
 never replace existing residents or alter records beyond Pop capacity. If a
 selected-type batch doesn't have enough room, it fills available active slots
 and reports the missing types. Stat Innocents affect item bonuses, not the

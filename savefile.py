@@ -73,6 +73,18 @@ STAT_INNOCENT_TYPES = (
     (8, "Coach", "SPD"),
 )
 STAT_INNOCENT_IDS = tuple(innocent_id for innocent_id, _, _ in STAT_INNOCENT_TYPES)
+BATCH_INNOCENT_TYPES = STAT_INNOCENT_TYPES + (
+    (11, "Muscleman", "ATK + HP"),
+    (12, "Sprinter", "ATK + SPD"),
+    (13, "Nerd", "INT + SP"),
+    (14, "Hard Worker", "ATK + INT"),
+    (15, "Patient", "DEF + RES"),
+    (16, "Pugilist", "ATK + HIT"),
+    (17, "Sniper", "HIT + SPD"),
+)
+BATCH_INNOCENT_IDS = tuple(
+    innocent_id for innocent_id, _, _ in BATCH_INNOCENT_TYPES
+)
 MAX_STAT_INNOCENT_LEVEL = 50_000
 INNOCENCE_WAREHOUSE_OFFSET = 0x87A3EC
 INNOCENCE_WAREHOUSE_COUNT = 256
@@ -83,6 +95,12 @@ INNOCENCE_WAREHOUSE_VALUE_OFFSET = 0x04
 INNOCENCE_WAREHOUSE_GROWTH_OFFSET = 0x08
 UNIQUE_RESIDENT_ID_MIN = 0xCA
 UNIQUE_RESIDENT_ID_MAX = 0xFC
+STAT_INNOCENT_LEVEL_CAP = 50_000
+AILMENT_INNOCENT_LEVEL_CAP = 100
+WEAPON_RESIST_INNOCENT_LEVEL_CAP = 20
+BROKER_INNOCENT_LEVEL_CAP = 300
+STATISTICIAN_INNOCENT_LEVEL_CAP = 900
+INSTRUCTOR_INNOCENT_LEVEL_CAP = 1_900
 
 MAX_HL = 0x7FFFFFFFFFFFFFFF
 MAX_ITEM_POINTS = 0xFFFFFFFF
@@ -209,6 +227,26 @@ def _is_unique_innocent(resident_id: int, value: int) -> bool:
         UNIQUE_RESIDENT_ID_MIN <= resident_id <= UNIQUE_RESIDENT_ID_MAX
         and value == 1
     )
+
+
+def _innocent_level_cap(resident_id: int) -> int | None:
+    if 1 <= resident_id <= 8 or 11 <= resident_id <= 17:
+        return STAT_INNOCENT_LEVEL_CAP
+    if (
+        21 <= resident_id <= 28
+        or 41 <= resident_id <= 47
+        or 51 <= resident_id <= 53
+    ):
+        return AILMENT_INNOCENT_LEVEL_CAP
+    if 61 <= resident_id <= 68:
+        return WEAPON_RESIST_INNOCENT_LEVEL_CAP
+    if resident_id in (71, 73):
+        return BROKER_INNOCENT_LEVEL_CAP
+    if resident_id == 72:
+        return STATISTICIAN_INNOCENT_LEVEL_CAP
+    if 74 <= resident_id <= 75:
+        return INSTRUCTOR_INNOCENT_LEVEL_CAP
+    return None
 
 
 @dataclass
@@ -402,7 +440,9 @@ class SaveDocument:
                 level_updates.append((level_offset, level))
                 changed_level_count += 1
 
-            unit_updates = self._unit_stat_write_updates(base, max_stats)
+            unit_updates = self._unit_stat_write_updates(
+                base, max_stats, preserve_above_target=True
+            )
             if unit_updates:
                 changed_stat_slots.add(slot)
                 stat_updates.extend(unit_updates)
@@ -416,7 +456,9 @@ class SaveDocument:
     def set_unit_stats_to_target(self, slot: int) -> bool:
         base = self._unit_base(slot)
         values = [MAX_UNIT_STAT_VALUE] * len(UNIT_STAT_OFFSETS)
-        updates = self._unit_stat_write_updates(base, values)
+        updates = self._unit_stat_write_updates(
+            base, values, preserve_above_target=True
+        )
         for offset, value in updates:
             struct.pack_into("<Q", self.state, offset, value)
         return bool(updates)
@@ -427,7 +469,9 @@ class SaveDocument:
         for slot in self.unit_slots():
             base = self._unit_base(slot)
             values = [MAX_UNIT_STAT_VALUE] * len(UNIT_STAT_OFFSETS)
-            unit_updates = self._unit_stat_write_updates(base, values)
+            unit_updates = self._unit_stat_write_updates(
+                base, values, preserve_above_target=True
+            )
             if unit_updates:
                 changed_slots.add(slot)
                 updates.extend(unit_updates)
@@ -437,18 +481,26 @@ class SaveDocument:
         return len(changed_slots)
 
     def _unit_stat_write_updates(
-        self, base: int, values: list[int]
+        self,
+        base: int,
+        values: list[int],
+        *,
+        preserve_above_target: bool = False,
     ) -> list[tuple[int, int]]:
         updates = []
         for offset, value in zip(UNIT_STAT_OFFSETS, values):
             full_offset = base + offset
-            if struct.unpack_from("<Q", self.state, full_offset)[0] != value:
-                updates.append((full_offset, value))
+            current_value = struct.unpack_from("<Q", self.state, full_offset)[0]
+            new_value = max(current_value, value) if preserve_above_target else value
+            if current_value != new_value:
+                updates.append((full_offset, new_value))
 
         for offset, value in zip(UNIT_BASE_STAT_OFFSETS, values):
             full_offset = base + offset
-            if struct.unpack_from("<Q", self.state, full_offset)[0] != value:
-                updates.append((full_offset, value))
+            current_value = struct.unpack_from("<Q", self.state, full_offset)[0]
+            new_value = max(current_value, value) if preserve_above_target else value
+            if current_value != new_value:
+                updates.append((full_offset, new_value))
 
         for current_offset, max_offset, new_max in (
             (UNIT_CURRENT_HP_OFFSET, UNIT_STAT_OFFSETS[0], values[0]),
@@ -456,9 +508,14 @@ class SaveDocument:
         ):
             current = struct.unpack_from("<Q", self.state, base + current_offset)[0]
             old_max = struct.unpack_from("<Q", self.state, base + max_offset)[0]
+            target_max = max(old_max, new_max) if preserve_above_target else new_max
             new_current = (
-                new_max if current == old_max else min(current, new_max)
+                target_max
+                if current == old_max
+                else min(current, target_max)
             )
+            if preserve_above_target:
+                new_current = max(current, new_current)
             if current != new_current:
                 updates.append((base + current_offset, new_current))
         return updates
@@ -545,18 +602,24 @@ class SaveDocument:
                 subdued_count += 1
         return subdued_count
 
-    def move_all_residents_to_innocence_warehouse(self) -> tuple[int, int, int]:
+    def move_all_residents_to_innocence_warehouse(
+        self,
+    ) -> tuple[int, int, int, int]:
         sources: list[tuple[int, bytes]] = []
         protected_count = 0
-        item_bases = [
+        maxed_equipped_count = 0
+        equipped_item_bases = [
             self._item_base(slot, item_index)
             for slot in self.unit_slots()
             for item_index, item in enumerate(self.equipment_values(slot))
             if item[0] != 0
         ]
-        item_bases.extend(self._item_storage_bases())
+        item_bases = [(item_base, True) for item_base in equipped_item_bases]
+        item_bases.extend(
+            (item_base, False) for item_base in self._item_storage_bases()
+        )
 
-        for item_base in item_bases:
+        for item_base, is_equipped in item_bases:
             for index in range(self._resident_capacity_at(item_base)):
                 resident = (
                     item_base
@@ -571,8 +634,12 @@ class SaveDocument:
                 resident_value = struct.unpack_from(
                     "<I", self.state, resident + ITEM_RESIDENT_LEVEL_OFFSET
                 )[0]
-                if _is_unique_innocent(resident_id, resident_value):
+                if resident_value == 1:
                     protected_count += 1
+                    continue
+                level_cap = _innocent_level_cap(resident_id)
+                if is_equipped and level_cap is not None and resident_value >= level_cap:
+                    maxed_equipped_count += 1
                     continue
                 sources.append(
                     (
@@ -582,7 +649,7 @@ class SaveDocument:
                 )
 
         if not sources:
-            return 0, 0, protected_count
+            return 0, 0, protected_count, maxed_equipped_count
 
         active_slots = self.innocence_warehouse_slots()
         remaining_capacity = max(
@@ -602,7 +669,12 @@ class SaveDocument:
             self.state[source : source + ITEM_RESIDENT_SIZE] = bytes(
                 ITEM_RESIDENT_SIZE
             )
-        return moved_count, len(sources) - moved_count, protected_count
+        return (
+            moved_count,
+            len(sources) - moved_count,
+            protected_count,
+            maxed_equipped_count,
+        )
 
     def set_equipment(self, slot: int, values: list[tuple[int, int, int, int]]) -> None:
         if len(values) != EQUIPMENT_COUNT:
@@ -748,15 +820,13 @@ class SaveDocument:
     ) -> tuple[int, int, int]:
         if randomize and innocent_ids is not None:
             raise ValueError("choose specific Innocents or random fill, not both")
-        selected_ids = (
-            STAT_INNOCENT_IDS if innocent_ids is None else tuple(innocent_ids)
-        )
+        selected_ids = BATCH_INNOCENT_IDS if innocent_ids is None else tuple(innocent_ids)
         if not selected_ids:
-            raise ValueError("select at least one stat Innocent")
+            raise ValueError("select at least one stat-boosting Innocent")
         for innocent_id in selected_ids:
             self._validate_range(innocent_id, 0, 0xFFFF, "Stat Innocent ID")
-            if innocent_id not in STAT_INNOCENT_IDS:
-                raise ValueError("select supported stat Innocents")
+            if innocent_id not in BATCH_INNOCENT_IDS:
+                raise ValueError("select supported stat-boosting Innocents")
         selected_ids = tuple(dict.fromkeys(selected_ids))
 
         added_count = 0
@@ -777,7 +847,7 @@ class SaveDocument:
             ]
             if randomize:
                 for resident_index in empty_slots:
-                    innocent_id = random.choice(STAT_INNOCENT_IDS)
+                    innocent_id = random.choice(BATCH_INNOCENT_IDS)
                     residents[resident_index] = (
                         innocent_id,
                         MAX_STAT_INNOCENT_LEVEL,

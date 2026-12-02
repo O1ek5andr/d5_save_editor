@@ -12,7 +12,7 @@ from .savefile import (
     MAX_LEVEL,
     MAX_STAT_INNOCENT_LEVEL,
     MAX_UNIT_STAT_VALUE,
-    STAT_INNOCENT_TYPES,
+    BATCH_INNOCENT_TYPES,
     UNIT_STAT_NAMES,
     WEAPON_COUNT,
     SaveDocument,
@@ -528,7 +528,8 @@ class SaveEditor:
         mode = tk.StringVar(value="selected")
         ttk.Label(
             dialog,
-            text=f"Add subdued level-{MAX_STAT_INNOCENT_LEVEL:,} Innocents to "
+            text=f"Add subdued level-{MAX_STAT_INNOCENT_LEVEL:,} "
+            "stat-boosting Innocents to "
             f"empty active Pop slots on {unit_name}'s equipped items.",
             wraplength=420,
             padding=(10, 10, 10, 6),
@@ -548,8 +549,8 @@ class SaveEditor:
 
         type_variables: list[tuple[int, tk.BooleanVar]] = []
         type_checkbuttons: list[ttk.Checkbutton] = []
-        for index, (innocent_id, name, stat) in enumerate(STAT_INNOCENT_TYPES):
-            variable = tk.BooleanVar(value=True)
+        for index, (innocent_id, name, stat) in enumerate(BATCH_INNOCENT_TYPES):
+            variable = tk.BooleanVar(value=False)
             type_variables.append((innocent_id, variable))
             checkbutton = ttk.Checkbutton(
                 dialog,
@@ -557,7 +558,7 @@ class SaveEditor:
                 variable=variable,
             )
             checkbutton.grid(
-                row=3 + index // 2,
+                row=4 + index // 2,
                 column=index % 2,
                 padx=10,
                 pady=2,
@@ -565,17 +566,40 @@ class SaveEditor:
             )
             type_checkbuttons.append(checkbutton)
 
+        def set_all_types(selected: bool) -> None:
+            for _, variable in type_variables:
+                variable.set(selected)
+
+        options_button = ttk.Menubutton(dialog, text="Options")
+        options_menu = tk.Menu(options_button, tearoff=False)
+        options_menu.add_command(
+            label="Select all", command=lambda: set_all_types(True)
+        )
+        options_menu.add_command(
+            label="Deselect all", command=lambda: set_all_types(False)
+        )
+        options_button.configure(menu=options_menu)
+        options_button.grid(
+            row=3, column=0, columnspan=2, padx=10, sticky="e"
+        )
+
         def update_type_controls() -> None:
             state = "normal" if mode.get() == "selected" else "disabled"
             for checkbutton in type_checkbuttons:
                 checkbutton.configure(state=state)
+            options_button.configure(state=state)
 
         for child in dialog.winfo_children():
             if isinstance(child, ttk.Radiobutton):
                 child.configure(command=update_type_controls)
 
         buttons = ttk.Frame(dialog, padding=(10, 6, 10, 10))
-        buttons.grid(row=7, column=0, columnspan=2, sticky="e")
+        buttons.grid(
+            row=4 + (len(type_variables) + 1) // 2,
+            column=0,
+            columnspan=2,
+            sticky="e",
+        )
 
         def add_innocents() -> None:
             randomize = mode.get() == "random"
@@ -587,7 +611,7 @@ class SaveEditor:
             if not randomize and not innocent_ids:
                 messagebox.showwarning(
                     "Choose Innocent types",
-                    "Select at least one stat Innocent type.",
+                    "Select at least one stat-boosting Innocent type.",
                     parent=dialog,
                 )
                 return
@@ -950,10 +974,11 @@ class SaveEditor:
                 "Move every non-empty resident from equipped items and "
                 "unequipped items in the saved item list, up to each item's "
                 "active Pop capacity, into free Innocence "
-                "Warehouse slots? Equipped residents are moved first. Hostage "
-                "Negotiators and other Unique Innocents (IDs 202-252 with "
-                "value 1) "
-                "remain on their items, and any "
+                "Warehouse slots? Equipped residents are moved first. Any "
+                "resident with amount 1 remains on its item. Max-level "
+                "residents with known type caps also remain on equipped "
+                "items. Maximized residents on unequipped items can still "
+                "move. Any "
                 "eligible residents that do not fit also remain there. One "
                 "warehouse slot stays empty until full-capacity behavior is "
                 "confirmed safe in-game. The "
@@ -963,7 +988,12 @@ class SaveEditor:
                 return
             try:
                 self._apply_current_unit()
-                moved_count, remaining_count, protected_count = (
+                (
+                    moved_count,
+                    remaining_count,
+                    protected_count,
+                    maxed_equipped_count,
+                ) = (
                     document.move_all_residents_to_innocence_warehouse()
                 )
             except ValueError as error:
@@ -971,7 +1001,12 @@ class SaveEditor:
                     "Could not move residents", str(error), parent=window
                 )
                 return
-            if moved_count == 0 and remaining_count == 0 and protected_count == 0:
+            if (
+                moved_count == 0
+                and remaining_count == 0
+                and protected_count == 0
+                and maxed_equipped_count == 0
+            ):
                 messagebox.showinfo(
                     "No residents to move",
                     "No non-empty residents were found on saved items.",
@@ -980,8 +1015,9 @@ class SaveEditor:
                 return
             self.status_text.set(
                 f"Residents moved: {moved_count}; remaining on items: "
-                f"{remaining_count}; protected special residents left on items: "
-                f"{protected_count}"
+                f"{remaining_count}; amount-1 residents left on items: "
+                f"{protected_count}; maxed residents left on equipped items: "
+                f"{maxed_equipped_count}"
             )
             if remaining_count:
                 messagebox.showwarning(
@@ -989,14 +1025,17 @@ class SaveEditor:
                     f"Moved {moved_count} residents. "
                     f"{remaining_count} remain on their items because there "
                     "were not enough transfer slots; one warehouse slot is "
-                    f"reserved. {protected_count} Unique Innocents were left "
+                    f"reserved. {protected_count} amount-1 residents and "
+                    f"{maxed_equipped_count} max-level residents were left "
                     "on their items.",
                     parent=window,
                 )
-            elif protected_count:
+            elif protected_count or maxed_equipped_count:
                 messagebox.showinfo(
-                    "Special residents left on items",
-                    f"{protected_count} Unique Innocents were not moved.",
+                    "Protected residents left on items",
+                    f"{protected_count} amount-1 residents were not moved. "
+                    f"{maxed_equipped_count} max-level residents with known "
+                    "type caps were left on equipped items.",
                     parent=window,
                 )
             refresh_list()
@@ -1099,8 +1138,9 @@ class SaveEditor:
         if not messagebox.askyesno(
             "Confirm level and max stat change",
             f"Set every army and reserve character to level {level} and "
-            f"set HP, SP, ATK, DEF, INT, RES, HIT, SPD, and their base values "
-            f"to {MAX_UNIT_STAT_VALUE:,}? The game recalculates current stats "
+            f"raise HP, SP, ATK, DEF, INT, RES, HIT, SPD, and their base values "
+            f"to at least {MAX_UNIT_STAT_VALUE:,}? Values already above this "
+            "will remain unchanged. The game recalculates current stats "
             "from base values when loading. Current HP/SP are updated only if "
             "they were full or exceed the new maximum. Equipment, aptitudes, "
             "extracts, and other bonuses are separate. Save a backup first.",
@@ -1138,9 +1178,10 @@ class SaveEditor:
         if not messagebox.askyesno(
             "Set character stats",
             f"Set {info['name']}'s saved HP, SP, ATK, DEF, INT, RES, HIT, and "
-            f"SPD and their base values to {MAX_UNIT_STAT_VALUE:,}? The game "
-            "recalculates current stats from base values when loading. Values "
-            "above this cap will be reduced. Current HP/SP are updated only "
+            f"SPD and their base values to at least {MAX_UNIT_STAT_VALUE:,}? "
+            "Values already above this will remain unchanged. The game "
+            "recalculates current stats from base values when loading. "
+            "Current HP/SP are updated only "
             "if they were full or exceed the new maximum. Equipment, "
             "aptitudes, extracts, and other bonuses are separate. Save a "
             "backup first.",
@@ -1159,11 +1200,11 @@ class SaveEditor:
 
         self._show_unit(self.selected_slot)
         self.status_text.set(
-            f"Selected character stats set to "
+            f"Selected character stats raised to at least "
             f"{MAX_UNIT_STAT_VALUE:,}"
             if changed
-            else f"Selected character stats were already at the "
-            f"{MAX_UNIT_STAT_VALUE:,} cap"
+            else f"Selected character stats were already at or above "
+            f"{MAX_UNIT_STAT_VALUE:,}"
         )
 
     def apply_character_changes(self) -> None:
@@ -1182,9 +1223,10 @@ class SaveEditor:
             "Set all character stats",
             f"Set every army and reserve character's HP, SP, ATK, DEF, INT, "
             f"RES, HIT, SPD, and corresponding base stats to "
-            f"{MAX_UNIT_STAT_VALUE:,}? The game recalculates current stats "
-            "from base values when loading. Values above this cap will be "
-            "reduced. Current HP/SP are updated only if they were full or "
+            f"at least {MAX_UNIT_STAT_VALUE:,}? Values already above this "
+            "will remain unchanged. The game recalculates current stats "
+            "from base values when loading. Current HP/SP are updated only "
+            "if they were full or "
             "exceed the new maximum. Equipment, aptitudes, extracts, and "
             "other bonuses are separate. Save a backup first.",
             parent=self.root,
@@ -1203,7 +1245,7 @@ class SaveEditor:
         if self.selected_slot is not None:
             self._show_unit(self.selected_slot)
         self.status_text.set(
-            f"Character stats set to {MAX_UNIT_STAT_VALUE:,}: "
+            f"Character stats raised to at least {MAX_UNIT_STAT_VALUE:,}: "
             f"{updated_count} characters"
         )
 

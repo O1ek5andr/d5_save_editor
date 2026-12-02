@@ -193,6 +193,9 @@ class SaveFileTests(unittest.TestCase):
         for offset, value in zip(UNIT_STAT_OFFSETS, values):
             struct.pack_into("<Q", document.state, base + offset, value)
         struct.pack_into(
+            "<Q", document.state, base + UNIT_BASE_STAT_OFFSETS[2], 18_000_000
+        )
+        struct.pack_into(
             "<Q", document.state, base + UNIT_CURRENT_HP_OFFSET, 22_000_000
         )
         struct.pack_into("<Q", document.state, base + UNIT_CURRENT_SP_OFFSET, 50)
@@ -203,21 +206,21 @@ class SaveFileTests(unittest.TestCase):
         self.assertTrue(document.set_unit_stats_to_target(slot))
         self.assertFalse(document.set_unit_stats_to_target(slot))
 
-        for relative_offset in UNIT_STAT_OFFSETS:
+        for index, relative_offset in enumerate(UNIT_STAT_OFFSETS):
             self.assertEqual(
                 struct.unpack_from("<Q", document.state, base + relative_offset)[0],
-                MAX_UNIT_STAT_VALUE,
+                max(values[index], MAX_UNIT_STAT_VALUE),
             )
-        for relative_offset in UNIT_BASE_STAT_OFFSETS:
+        for index, relative_offset in enumerate(UNIT_BASE_STAT_OFFSETS):
             self.assertEqual(
                 struct.unpack_from("<Q", document.state, base + relative_offset)[0],
-                MAX_UNIT_STAT_VALUE,
+                18_000_000 if index == 2 else MAX_UNIT_STAT_VALUE,
             )
         self.assertEqual(
             struct.unpack_from(
                 "<Q", document.state, base + UNIT_CURRENT_HP_OFFSET
             )[0],
-            MAX_UNIT_STAT_VALUE,
+            22_000_000,
         )
         self.assertEqual(
             struct.unpack_from(
@@ -235,6 +238,14 @@ class SaveFileTests(unittest.TestCase):
         slot = document.unit_slots()[0]
         base = ROSTER_OFFSET + slot * UNIT_SIZE
         values = [101, 202, 303, 404, 505, 606, 707, 808]
+        for offset in UNIT_STAT_OFFSETS + UNIT_BASE_STAT_OFFSETS:
+            struct.pack_into("<Q", document.state, base + offset, 1_000)
+        struct.pack_into(
+            "<Q", document.state, base + UNIT_CURRENT_HP_OFFSET, 1_000
+        )
+        struct.pack_into(
+            "<Q", document.state, base + UNIT_CURRENT_SP_OFFSET, 1_000
+        )
 
         document.set_unit(
             slot,
@@ -464,6 +475,27 @@ class SaveFileTests(unittest.TestCase):
         )
         self.assertEqual(
             document.resident_values(slot, 0)[4], (77, 123, 456, False)
+        )
+
+    def test_batch_adds_dual_stat_innocents(self) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        slot = document.unit_slots()[0]
+        document.set_equipment(slot, [(100, 0, 0, 0)] + [(0, 0, 0, 0)] * 4)
+        item_base = ROSTER_OFFSET + slot * UNIT_SIZE + EQUIPMENT_OFFSET
+        _set_resident_capacity(document, item_base, 4)
+
+        self.assertEqual(
+            document.add_stat_innocents_to_equipped_items(
+                slot, innocent_ids=(12, 14, 15, 17)
+            ),
+            (4, 1, 0),
+        )
+        self.assertEqual(
+            document.resident_values(slot, 0)[:4],
+            [
+                (innocent_id, MAX_STAT_INNOCENT_LEVEL, 0, True)
+                for innocent_id in (12, 14, 15, 17)
+            ],
         )
 
     def test_batch_random_fill_uses_empty_active_slots_and_preserves_tail(
@@ -794,6 +826,9 @@ class SaveFileTests(unittest.TestCase):
                 MAX_UNIT_STAT_VALUE + 5_000_000,
             )
         struct.pack_into(
+            "<Q", document.state, first_base + UNIT_BASE_STAT_OFFSETS[2], 18_000_000
+        )
+        struct.pack_into(
             "<Q",
             document.state,
             first_base + UNIT_CURRENT_HP_OFFSET,
@@ -816,18 +851,22 @@ class SaveFileTests(unittest.TestCase):
             for relative_offset in UNIT_STAT_OFFSETS:
                 self.assertEqual(
                     struct.unpack_from("<Q", document.state, base + relative_offset)[0],
-                    MAX_UNIT_STAT_VALUE,
+                    MAX_UNIT_STAT_VALUE + 5_000_000
+                    if slot == 0
+                    else MAX_UNIT_STAT_VALUE,
                 )
-            for relative_offset in UNIT_BASE_STAT_OFFSETS:
+            for index, relative_offset in enumerate(UNIT_BASE_STAT_OFFSETS):
                 self.assertEqual(
                     struct.unpack_from("<Q", document.state, base + relative_offset)[0],
-                    MAX_UNIT_STAT_VALUE,
+                    18_000_000
+                    if slot == 0 and index == 2
+                    else MAX_UNIT_STAT_VALUE,
                 )
             self.assertEqual(
                 struct.unpack_from(
                     "<Q", document.state, base + UNIT_CURRENT_HP_OFFSET
                 )[0],
-                MAX_UNIT_STAT_VALUE if slot == 0 else 777,
+                MAX_UNIT_STAT_VALUE + 5_000_000 if slot == 0 else 777,
             )
 
     def test_set_all_unit_levels_and_max_stats_updates_army_and_reserve(self) -> None:
@@ -858,11 +897,25 @@ class SaveFileTests(unittest.TestCase):
                 1001 if slot != second_army_slot else 55,
             )
 
+        first_base = ROSTER_OFFSET
+        struct.pack_into(
+            "<Q", document.state, first_base + UNIT_STAT_OFFSETS[0], 12_000_000
+        )
+        struct.pack_into(
+            "<Q", document.state, first_base + UNIT_BASE_STAT_OFFSETS[0], 13_000_000
+        )
+        struct.pack_into(
+            "<Q", document.state, first_base + UNIT_CURRENT_HP_OFFSET, 12_000_000
+        )
+        struct.pack_into(
+            "<Q", document.state, first_base + UNIT_BASE_STAT_OFFSETS[2], 15_000_000
+        )
+
         self.assertEqual(document.set_all_unit_levels_and_max_stats(20), (2, 3))
         self.assertEqual(document.set_all_unit_levels_and_max_stats(20), (0, 0))
 
         for slot, expected_hp, expected_sp in (
-            (0, MAX_UNIT_STAT_VALUE, MAX_UNIT_STAT_VALUE),
+            (0, 12_000_000, MAX_UNIT_STAT_VALUE),
             (second_army_slot, 77, 55),
             (reserve_slot, MAX_UNIT_STAT_VALUE, MAX_UNIT_STAT_VALUE),
         ):
@@ -871,10 +924,21 @@ class SaveFileTests(unittest.TestCase):
                 struct.unpack_from("<H", document.state, base + UNIT_LEVEL_OFFSET)[0],
                 20,
             )
-            for offset in UNIT_STAT_OFFSETS + UNIT_BASE_STAT_OFFSETS:
+            for index, offset in enumerate(UNIT_STAT_OFFSETS):
                 self.assertEqual(
                     struct.unpack_from("<Q", document.state, base + offset)[0],
-                    MAX_UNIT_STAT_VALUE,
+                    12_000_000
+                    if slot == 0 and index == 0
+                    else MAX_UNIT_STAT_VALUE,
+                )
+            for index, offset in enumerate(UNIT_BASE_STAT_OFFSETS):
+                self.assertEqual(
+                    struct.unpack_from("<Q", document.state, base + offset)[0],
+                    13_000_000
+                    if slot == 0 and index == 0
+                    else 15_000_000
+                    if slot == 0 and index == 2
+                    else MAX_UNIT_STAT_VALUE,
                 )
             self.assertEqual(
                 struct.unpack_from("<Q", document.state, base + UNIT_CURRENT_HP_OFFSET)[0],
@@ -1035,7 +1099,7 @@ class SaveFileTests(unittest.TestCase):
         before = bytes(document.state)
 
         self.assertEqual(
-            document.move_all_residents_to_innocence_warehouse(), (2, 0, 0)
+            document.move_all_residents_to_innocence_warehouse(), (2, 0, 0, 0)
         )
 
         first_free = INNOCENCE_WAREHOUSE_OFFSET + INNOCENCE_WAREHOUSE_ENTRY_SIZE
@@ -1141,7 +1205,7 @@ class SaveFileTests(unittest.TestCase):
 
         self.assertEqual(
             document.move_all_residents_to_innocence_warehouse(),
-            (INNOCENCE_WAREHOUSE_TRANSFER_CAPACITY, 2, 0),
+            (INNOCENCE_WAREHOUSE_TRANSFER_CAPACITY, 2, 0, 0),
         )
         self.assertEqual(
             document.innocence_warehouse_slots(),
@@ -1176,7 +1240,7 @@ class SaveFileTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            document.move_all_residents_to_innocence_warehouse(), (1, 1, 0)
+            document.move_all_residents_to_innocence_warehouse(), (1, 1, 0, 0)
         )
         self.assertEqual(
             document.innocence_warehouse_slots(),
@@ -1195,27 +1259,34 @@ class SaveFileTests(unittest.TestCase):
             bytes(INNOCENCE_WAREHOUSE_ENTRY_SIZE),
         )
 
-    def test_move_all_residents_leaves_unique_innocents_on_items(self) -> None:
+    def test_move_all_residents_leaves_amount_one_residents_on_items(self) -> None:
         document = SaveDocument.from_bytes(make_save())
         item_base = ITEM_STORAGE_OFFSET
         struct.pack_into("<H", document.state, item_base + EQUIPMENT_ID_OFFSET, 219)
-        _set_resident_capacity(document, item_base, 4)
+        _set_resident_capacity(document, item_base, 5)
         special_resident = item_base + ITEM_RESIDENT_OFFSET
         regular_resident = special_resident + 3 * ITEM_RESIDENT_SIZE
+        unknown_unique_resident = regular_resident + ITEM_RESIDENT_SIZE
         special_records = [
             struct.pack("<II", resident_id, 1) + bytes(ITEM_RESIDENT_SIZE - 8)
             for resident_id in (202, 229, 252)
         ]
-        regular_record = struct.pack("<II", 3, 1) + bytes(ITEM_RESIDENT_SIZE - 8)
+        regular_record = struct.pack("<II", 3, 2) + bytes(ITEM_RESIDENT_SIZE - 8)
+        unknown_unique_record = struct.pack("<II", 300, 1) + bytes(
+            ITEM_RESIDENT_SIZE - 8
+        )
         for index, record in enumerate(special_records):
             start = special_resident + index * ITEM_RESIDENT_SIZE
             document.state[start : start + ITEM_RESIDENT_SIZE] = record
         document.state[
             regular_resident : regular_resident + ITEM_RESIDENT_SIZE
         ] = regular_record
+        document.state[
+            unknown_unique_resident : unknown_unique_resident + ITEM_RESIDENT_SIZE
+        ] = unknown_unique_record
 
         self.assertEqual(
-            document.move_all_residents_to_innocence_warehouse(), (1, 0, 3)
+            document.move_all_residents_to_innocence_warehouse(), (1, 0, 4, 0)
         )
         self.assertEqual(
             document.state[
@@ -1231,7 +1302,81 @@ class SaveFileTests(unittest.TestCase):
             )
         self.assertEqual(
             document.state[
+                unknown_unique_resident : unknown_unique_resident
+                + ITEM_RESIDENT_SIZE
+            ],
+            unknown_unique_record,
+        )
+        self.assertEqual(
+            document.state[
                 regular_resident : regular_resident + ITEM_RESIDENT_SIZE
+            ],
+            bytes(ITEM_RESIDENT_SIZE),
+        )
+
+    def test_move_all_residents_preserves_max_level_equipped_residents(self) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        slot = document.unit_slots()[0]
+        document.set_equipment(slot, [(1807, 0, 1, 1)] + [(0, 0, 0, 0)] * 4)
+        equipment_base = ROSTER_OFFSET + slot * UNIT_SIZE + EQUIPMENT_OFFSET
+        _set_resident_capacity(document, equipment_base, 2)
+
+        maxed_equipped = equipment_base + ITEM_RESIDENT_OFFSET
+        movable_equipped = maxed_equipped + ITEM_RESIDENT_SIZE
+        maxed_record = struct.pack("<II", 3, 50_000) + bytes(
+            ITEM_RESIDENT_SIZE - 8
+        )
+        movable_record = struct.pack("<II", 3, 49_999) + bytes(
+            ITEM_RESIDENT_SIZE - 8
+        )
+        document.state[
+            maxed_equipped : maxed_equipped + ITEM_RESIDENT_SIZE
+        ] = maxed_record
+        document.state[
+            movable_equipped : movable_equipped + ITEM_RESIDENT_SIZE
+        ] = movable_record
+
+        stored_item = ITEM_STORAGE_OFFSET
+        struct.pack_into("<H", document.state, stored_item + EQUIPMENT_ID_OFFSET, 219)
+        _set_resident_capacity(document, stored_item, 1)
+        maxed_stored = stored_item + ITEM_RESIDENT_OFFSET
+        document.state[
+            maxed_stored : maxed_stored + ITEM_RESIDENT_SIZE
+        ] = maxed_record
+
+        self.assertEqual(
+            document.move_all_residents_to_innocence_warehouse(),
+            (2, 0, 0, 1),
+        )
+        first_destination = INNOCENCE_WAREHOUSE_OFFSET
+        second_destination = first_destination + INNOCENCE_WAREHOUSE_ENTRY_SIZE
+        self.assertEqual(
+            document.state[
+                first_destination : first_destination + ITEM_RESIDENT_SIZE
+            ],
+            movable_record,
+        )
+        self.assertEqual(
+            document.state[
+                second_destination : second_destination + ITEM_RESIDENT_SIZE
+            ],
+            maxed_record,
+        )
+        self.assertEqual(
+            document.state[
+                maxed_equipped : maxed_equipped + ITEM_RESIDENT_SIZE
+            ],
+            maxed_record,
+        )
+        self.assertEqual(
+            document.state[
+                movable_equipped : movable_equipped + ITEM_RESIDENT_SIZE
+            ],
+            bytes(ITEM_RESIDENT_SIZE),
+        )
+        self.assertEqual(
+            document.state[
+                maxed_stored : maxed_stored + ITEM_RESIDENT_SIZE
             ],
             bytes(ITEM_RESIDENT_SIZE),
         )
