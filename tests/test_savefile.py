@@ -13,6 +13,7 @@ from d5_save_editor.savefile import (
     EQUIPMENT_LEVEL_COPY_OFFSET,
     EQUIPMENT_LEVEL_OFFSET,
     EQUIPMENT_OFFSET,
+    EQUIPMENT_RARITY_OFFSET,
     EQUIPMENT_RESIDENT_CAPACITY_OFFSET,
     EQUIPMENT_RANK_OFFSET,
     EQUIPMENT_SIZE,
@@ -26,6 +27,7 @@ from d5_save_editor.savefile import (
     ITEM_RESIDENT_OFFSET,
     ITEM_RESIDENT_SIZE,
     ITEM_RESIDENT_SUBDUED_OFFSET,
+    ITEM_STORAGE_MAX_COUNT,
     ITEM_STORAGE_OFFSET,
     INNOCENCE_WAREHOUSE_COUNT,
     INNOCENCE_WAREHOUSE_ENTRY_SIZE,
@@ -33,8 +35,11 @@ from d5_save_editor.savefile import (
     INNOCENCE_WAREHOUSE_SUBDUED_OFFSET,
     INNOCENCE_WAREHOUSE_TRANSFER_CAPACITY,
     MAX_EQUIPMENT_LEVEL,
+    MAX_EQUIPMENT_POP_CAPACITY,
+    MAX_EQUIPMENT_RARITY,
     MAX_LEVEL,
     MAX_STAT_INNOCENT_LEVEL,
+    MAX_UNIT_EXTRACT_STAT_VALUES,
     MAX_UNIT_STAT_VALUE,
     MAX_HL,
     RESERVE_COUNT_OFFSET,
@@ -42,12 +47,15 @@ from d5_save_editor.savefile import (
     SAVE_MAGIC,
     STAT_INNOCENT_IDS,
     STATE_SIZE,
+    UNIT_ATTACK_RANGE_OFFSET,
     UNIT_BASE_STAT_OFFSETS,
     UNIT_CURRENT_HP_OFFSET,
     UNIT_CURRENT_SP_OFFSET,
+    UNIT_EXTRACT_STAT_OFFSETS,
     UNIT_LEVEL_SCALED_STAT_OFFSETS,
     UNIT_LEVEL_OFFSET,
     UNIT_MANA_OFFSET,
+    UNIT_MOVEMENT_STAT_OFFSETS,
     UNIT_NAME_OFFSET,
     UNIT_STAT_NAMES,
     UNIT_STAT_OFFSETS,
@@ -57,6 +65,7 @@ from d5_save_editor.savefile import (
     UNIT_WEAPON_OFFSET,
     WEAPON_SIZE,
     SaveDocument,
+    equipment_rarity_label,
     _decode_header,
     _decompress_yukes_lz,
     _encode_header,
@@ -140,15 +149,20 @@ class SaveFileTests(unittest.TestCase):
         document = SaveDocument.from_bytes(make_save())
         slot = document.unit_slots()[0]
         base = ROSTER_OFFSET + slot * UNIT_SIZE
+        extract_values = [
+            100 + index for index in range(len(UNIT_EXTRACT_STAT_OFFSETS))
+        ]
+        for offset, value in zip(UNIT_EXTRACT_STAT_OFFSETS, extract_values):
+            struct.pack_into("<Q", document.state, base + offset, value)
         struct.pack_into("<Q", document.state, base + UNIT_STAT_OFFSETS[0], 120)
         struct.pack_into("<Q", document.state, base + UNIT_STAT_OFFSETS[1], 60)
         struct.pack_into("<Q", document.state, base + UNIT_STAT_OFFSETS[2], 80)
         struct.pack_into("<Q", document.state, base + UNIT_CURRENT_HP_OFFSET, 100)
         struct.pack_into("<Q", document.state, base + UNIT_CURRENT_SP_OFFSET, 50)
         struct.pack_into("<Q", document.state, base + UNIT_BASE_STAT_OFFSETS[0], 40)
-        unknown_stat_field = base + 0x2D58
+        unknown_stat_field = base + 0x2D98
         struct.pack_into("<Q", document.state, unknown_stat_field, 12345)
-        document.state[base + 0x2D60] = 0xA5
+        document.state[base + 0x2DA0] = 0xA5
 
         document.set_unit(
             slot,
@@ -158,6 +172,7 @@ class SaveFileTests(unittest.TestCase):
         )
 
         self.assertEqual(document.unit_info(slot)["level"], 20)
+        self.assertEqual(document.unit_extract_stat_values(slot), extract_values)
         self.assertEqual(
             struct.unpack_from("<Q", document.state, base + UNIT_STAT_OFFSETS[0])[0],
             240,
@@ -183,25 +198,37 @@ class SaveFileTests(unittest.TestCase):
         self.assertEqual(
             struct.unpack_from("<Q", document.state, unknown_stat_field)[0], 12345
         )
-        self.assertEqual(document.state[base + 0x2D60], 0xA5)
+        self.assertEqual(document.state[base + 0x2DA0], 0xA5)
 
-    def test_set_unit_stats_to_target_updates_current_and_base_fields(self) -> None:
+    def test_set_unit_stats_to_target_updates_base_and_extract_fields(self) -> None:
         document = SaveDocument.from_bytes(make_save())
         slot = document.unit_slots()[0]
         base = ROSTER_OFFSET + slot * UNIT_SIZE
-        values = [22_000_000, 100, 200, 300, 400, 500, 600, 700]
-        for offset, value in zip(UNIT_STAT_OFFSETS, values):
+        calculated_values = [22_000_000, 100, 200, 300, 400, 500, 600, 700]
+        base_values = [11_000_000, 100, 18_000_000, 300, 400, 500, 600, 700]
+        extract_values = [
+            MAX_UNIT_EXTRACT_STAT_VALUES[0] + 5_000_000,
+            100,
+            18_000_000,
+            300,
+            400,
+            500,
+            600,
+            700,
+        ]
+        for offset, value in zip(UNIT_STAT_OFFSETS, calculated_values):
             struct.pack_into("<Q", document.state, base + offset, value)
-        struct.pack_into(
-            "<Q", document.state, base + UNIT_BASE_STAT_OFFSETS[2], 18_000_000
-        )
+        for offset, value in zip(UNIT_BASE_STAT_OFFSETS, base_values):
+            struct.pack_into("<Q", document.state, base + offset, value)
+        for offset, value in zip(UNIT_EXTRACT_STAT_OFFSETS, extract_values):
+            struct.pack_into("<Q", document.state, base + offset, value)
         struct.pack_into(
             "<Q", document.state, base + UNIT_CURRENT_HP_OFFSET, 22_000_000
         )
         struct.pack_into("<Q", document.state, base + UNIT_CURRENT_SP_OFFSET, 50)
-        unknown_stat_field = base + 0x2D58
+        unknown_stat_field = base + 0x2D98
         struct.pack_into("<Q", document.state, unknown_stat_field, 12345)
-        document.state[base + 0x2D60] = 0xA5
+        document.state[base + 0x2DA0] = 0xA5
 
         self.assertTrue(document.set_unit_stats_to_target(slot))
         self.assertFalse(document.set_unit_stats_to_target(slot))
@@ -209,12 +236,17 @@ class SaveFileTests(unittest.TestCase):
         for index, relative_offset in enumerate(UNIT_STAT_OFFSETS):
             self.assertEqual(
                 struct.unpack_from("<Q", document.state, base + relative_offset)[0],
-                max(values[index], MAX_UNIT_STAT_VALUE),
+                calculated_values[index],
             )
         for index, relative_offset in enumerate(UNIT_BASE_STAT_OFFSETS):
             self.assertEqual(
                 struct.unpack_from("<Q", document.state, base + relative_offset)[0],
-                18_000_000 if index == 2 else MAX_UNIT_STAT_VALUE,
+                max(base_values[index], MAX_UNIT_STAT_VALUE),
+            )
+        for index, relative_offset in enumerate(UNIT_EXTRACT_STAT_OFFSETS):
+            self.assertEqual(
+                struct.unpack_from("<Q", document.state, base + relative_offset)[0],
+                max(extract_values[index], MAX_UNIT_EXTRACT_STAT_VALUES[index]),
             )
         self.assertEqual(
             struct.unpack_from(
@@ -231,15 +263,18 @@ class SaveFileTests(unittest.TestCase):
         self.assertEqual(
             struct.unpack_from("<Q", document.state, unknown_stat_field)[0], 12345
         )
-        self.assertEqual(document.state[base + 0x2D60], 0xA5)
+        self.assertEqual(document.state[base + 0x2DA0], 0xA5)
 
-    def test_unit_stat_values_can_be_viewed_and_edited(self) -> None:
+    def test_base_and_calculated_stats_can_be_viewed_and_edited(self) -> None:
         document = SaveDocument.from_bytes(make_save())
         slot = document.unit_slots()[0]
         base = ROSTER_OFFSET + slot * UNIT_SIZE
         values = [101, 202, 303, 404, 505, 606, 707, 808]
-        for offset in UNIT_STAT_OFFSETS + UNIT_BASE_STAT_OFFSETS:
-            struct.pack_into("<Q", document.state, base + offset, 1_000)
+        calculated_values = [1_000 + index for index in range(len(values))]
+        for offset, value in zip(UNIT_STAT_OFFSETS, calculated_values):
+            struct.pack_into("<Q", document.state, base + offset, value)
+        for offset, value in zip(UNIT_BASE_STAT_OFFSETS, (2_000 + index for index in range(len(values)))):
+            struct.pack_into("<Q", document.state, base + offset, value)
         struct.pack_into(
             "<Q", document.state, base + UNIT_CURRENT_HP_OFFSET, 1_000
         )
@@ -258,14 +293,17 @@ class SaveFileTests(unittest.TestCase):
         saved = SaveDocument.from_bytes(document.to_bytes())
         self.assertEqual(saved.unit_stat_values(slot), values)
         self.assertEqual(
+            saved.unit_calculated_stat_values(slot), calculated_values
+        )
+        self.assertEqual(
             struct.unpack_from("<Q", saved.state, base + UNIT_CURRENT_HP_OFFSET)[0],
-            values[0],
+            1_000,
         )
         self.assertEqual(
             struct.unpack_from("<Q", saved.state, base + UNIT_CURRENT_SP_OFFSET)[0],
-            values[1],
+            1_000,
         )
-        for offset, value in zip(UNIT_STAT_OFFSETS, values):
+        for offset, value in zip(UNIT_STAT_OFFSETS, calculated_values):
             self.assertEqual(
                 struct.unpack_from("<Q", saved.state, base + offset)[0],
                 value,
@@ -275,6 +313,114 @@ class SaveFileTests(unittest.TestCase):
                 struct.unpack_from("<Q", saved.state, base + offset)[0],
                 value,
             )
+
+    def test_extract_bonuses_can_be_viewed_and_edited(self) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        slot = document.unit_slots()[0]
+        base = ROSTER_OFFSET + slot * UNIT_SIZE
+        initial_base = document.unit_stat_values(slot)
+        initial_calculated = document.unit_calculated_stat_values(slot)
+        initial_current = document.unit_current_hp_sp(slot)
+        extract_values = [20_524, 0, 14_510, 10_323, 10_482, 10_674, 11_182, 9_688]
+
+        document.set_unit(
+            slot,
+            document.unit_info(slot)["level"],
+            document.unit_info(slot)["mana"],
+            document.weapon_values(slot),
+            extract_stats=extract_values,
+        )
+
+        saved = SaveDocument.from_bytes(document.to_bytes())
+        self.assertEqual(saved.unit_extract_stat_values(slot), extract_values)
+        self.assertEqual(saved.unit_stat_values(slot), initial_base)
+        self.assertEqual(
+            saved.unit_calculated_stat_values(slot), initial_calculated
+        )
+        self.assertEqual(saved.unit_current_hp_sp(slot), initial_current)
+        for offset, value in zip(UNIT_EXTRACT_STAT_OFFSETS, extract_values):
+            self.assertEqual(
+                struct.unpack_from("<Q", saved.state, base + offset)[0], value
+            )
+
+    def test_current_hp_and_sp_can_be_viewed_and_edited(self) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        slot = document.unit_slots()[0]
+        base = ROSTER_OFFSET + slot * UNIT_SIZE
+        initial_current = (120_000, 30_000)
+        for offset, value in zip(
+            (UNIT_CURRENT_HP_OFFSET, UNIT_CURRENT_SP_OFFSET), initial_current
+        ):
+            struct.pack_into("<Q", document.state, base + offset, value)
+        self.assertEqual(document.unit_current_hp_sp(slot), initial_current)
+
+        updated_current = (95_000, 25_000)
+        document.set_unit(
+            slot,
+            document.unit_info(slot)["level"],
+            document.unit_info(slot)["mana"],
+            document.weapon_values(slot),
+            current_hp_sp=updated_current,
+        )
+
+        saved = SaveDocument.from_bytes(document.to_bytes())
+        self.assertEqual(saved.unit_current_hp_sp(slot), updated_current)
+        self.assertEqual(
+            saved.unit_stat_values(slot), document.unit_stat_values(slot)
+        )
+        self.assertEqual(
+            saved.unit_calculated_stat_values(slot),
+            document.unit_calculated_stat_values(slot),
+        )
+
+    def test_unit_movement_and_combat_stats_can_be_viewed_and_edited(self) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        slot = document.unit_slots()[0]
+        base = ROSTER_OFFSET + slot * UNIT_SIZE
+        movement_values = [(5, 6), (20, 30), (5, 5), (2, 2), (6, 17)]
+        for offsets, values in zip(
+            UNIT_MOVEMENT_STAT_OFFSETS, movement_values
+        ):
+            document.state[base + offsets[0]] = values[0]
+            document.state[base + offsets[1]] = values[1]
+        struct.pack_into(
+            "<H", document.state, base + UNIT_ATTACK_RANGE_OFFSET, 2
+        )
+        document.state[base + UNIT_ATTACK_RANGE_OFFSET + 2] = 0xA5
+
+        self.assertEqual(document.unit_movement_values(slot), movement_values)
+        self.assertEqual(document.unit_attack_range(slot), 2)
+
+        updated_values = [(7, 8), (25, 30), (6, 6), (3, 3), (10, 12)]
+        document.set_unit(
+            slot,
+            document.unit_info(slot)["level"],
+            document.unit_info(slot)["mana"],
+            document.weapon_values(slot),
+            movement_values=updated_values,
+            attack_range=4,
+        )
+
+        self.assertEqual(document.unit_movement_values(slot), updated_values)
+        self.assertEqual(document.unit_attack_range(slot), 4)
+        self.assertEqual(
+            document.state[base + UNIT_ATTACK_RANGE_OFFSET + 2], 0xA5
+        )
+        saved = SaveDocument.from_bytes(document.to_bytes())
+        self.assertEqual(saved.unit_movement_values(slot), updated_values)
+        self.assertEqual(saved.unit_attack_range(slot), 4)
+        before_invalid_write = bytes(document.state)
+        invalid_values = [(0x100, 8), *updated_values[1:]]
+        with self.assertRaisesRegex(ValueError, "Move base"):
+            document.set_unit(
+                slot,
+                document.unit_info(slot)["level"],
+                document.unit_info(slot)["mana"],
+                document.weapon_values(slot),
+                movement_values=invalid_values,
+                attack_range=4,
+            )
+        self.assertEqual(bytes(document.state), before_invalid_write)
 
     def test_set_unit_rejects_invalid_stats_without_partial_changes(self) -> None:
         document = SaveDocument.from_bytes(make_save())
@@ -288,6 +434,24 @@ class SaveFileTests(unittest.TestCase):
                 document.unit_info(slot)["mana"],
                 document.weapon_values(slot),
                 [1, 2, -1, 4, 5, 6, 7, 8],
+            )
+
+        with self.assertRaisesRegex(ValueError, "Current SP must be"):
+            document.set_unit(
+                slot,
+                20,
+                document.unit_info(slot)["mana"],
+                document.weapon_values(slot),
+                current_hp_sp=(1, -1),
+            )
+
+        with self.assertRaisesRegex(ValueError, "SPD extract bonus must be"):
+            document.set_unit(
+                slot,
+                20,
+                document.unit_info(slot)["mana"],
+                document.weapon_values(slot),
+                extract_stats=[1, 2, 3, 4, 5, 6, 7, -1],
             )
 
         self.assertEqual(bytes(document.state), before)
@@ -319,6 +483,106 @@ class SaveFileTests(unittest.TestCase):
         self.assertEqual(saved.resident_values(slot, item_index), values)
         self.assertEqual(saved.state[resident + 2], 0xA5)
         self.assertEqual(saved.state[resident + 0x10], 0x5A)
+
+    def test_item_bag_listing_editing_and_duplication_preserve_record_data(self) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        source_base = ITEM_STORAGE_OFFSET
+        struct.pack_into(
+            "<H", document.state, source_base + EQUIPMENT_ID_OFFSET, 1809
+        )
+        struct.pack_into(
+            "<H", document.state, source_base + EQUIPMENT_LEVEL_COPY_OFFSET, 99
+        )
+        struct.pack_into(
+            "<H", document.state, source_base + EQUIPMENT_LEVEL_OFFSET, 99
+        )
+        document.state[source_base + EQUIPMENT_TYPE_OFFSET] = 31
+        document.state[source_base + EQUIPMENT_RANK_OFFSET] = 36
+        document.state[source_base + EQUIPMENT_RARITY_OFFSET] = 50
+        document.state[
+            source_base + EQUIPMENT_RESIDENT_CAPACITY_OFFSET
+        ] = 6
+        document.state[source_base + 0x200] = 0x5A
+        residents = [(3, 500, 700, True)] + [
+            (0, 0, 0, False)
+        ] * (ITEM_RESIDENT_COUNT - 1)
+        document.set_item_storage_residents(0, residents)
+        original_item = bytes(
+            document.state[source_base : source_base + EQUIPMENT_SIZE]
+        )
+
+        self.assertEqual(document.item_storage_values(), [(1809, 99, 31, 36)])
+        self.assertEqual(document.item_storage_rarity_values(), [50])
+        self.assertEqual(document.item_storage_pop_capacities(), [6])
+        self.assertEqual(document.duplicate_item_storage_item(0), 1)
+        duplicate_base = ITEM_STORAGE_OFFSET + EQUIPMENT_SIZE
+        self.assertEqual(
+            bytes(document.state[duplicate_base : duplicate_base + EQUIPMENT_SIZE]),
+            original_item,
+        )
+        self.assertEqual(document.item_storage_resident_values(1), residents)
+
+        document.set_item_storage_item(1, 1808, 55, 51, 32, 100, 8)
+
+        self.assertEqual(
+            document.item_storage_values(),
+            [(1809, 99, 31, 36), (1808, 55, 51, 32)],
+        )
+        self.assertEqual(document.item_storage_rarity_values(), [50, 100])
+        self.assertEqual(document.item_storage_pop_capacities(), [6, 8])
+        self.assertEqual(document.item_storage_resident_capacity(1), 8)
+        self.assertEqual(document.item_storage_resident_values(1), residents)
+        self.assertEqual(document.state[duplicate_base + 0x200], 0x5A)
+
+    def test_fill_item_bag_duplicates_selected_record_into_all_empty_slots(
+        self,
+    ) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        source_base = ITEM_STORAGE_OFFSET
+        struct.pack_into(
+            "<H", document.state, source_base + EQUIPMENT_ID_OFFSET, 1809
+        )
+        document.state[source_base + 0x200] = 0x5A
+        original_item = bytes(
+            document.state[source_base : source_base + EQUIPMENT_SIZE]
+        )
+
+        copied_count = document.duplicate_item_storage_item_to_fill(0)
+
+        self.assertEqual(copied_count, ITEM_STORAGE_MAX_COUNT - 1)
+        self.assertEqual(len(document.item_storage_values()), ITEM_STORAGE_MAX_COUNT)
+        self.assertEqual(
+            bytes(
+                document.state[
+                    source_base : source_base + EQUIPMENT_SIZE
+                ]
+            ),
+            original_item,
+        )
+        last_base = (
+            ITEM_STORAGE_OFFSET + (ITEM_STORAGE_MAX_COUNT - 1) * EQUIPMENT_SIZE
+        )
+        self.assertEqual(
+            bytes(document.state[last_base : last_base + EQUIPMENT_SIZE]),
+            original_item,
+        )
+        full_storage = bytes(
+            document.state[
+                ITEM_STORAGE_OFFSET :
+                ITEM_STORAGE_OFFSET + ITEM_STORAGE_MAX_COUNT * EQUIPMENT_SIZE
+            ]
+        )
+        with self.assertRaisesRegex(ValueError, "item bag is full"):
+            document.duplicate_item_storage_item_to_fill(0)
+        self.assertEqual(
+            bytes(
+                document.state[
+                    ITEM_STORAGE_OFFSET :
+                    ITEM_STORAGE_OFFSET + ITEM_STORAGE_MAX_COUNT * EQUIPMENT_SIZE
+                ]
+            ),
+            full_storage,
+        )
 
     def test_equipment_resident_capacity_reads_item_pop_and_rejects_bad_values(
         self,
@@ -707,27 +971,209 @@ class SaveFileTests(unittest.TestCase):
         )
         self.assertEqual(document.set_all_equipment_levels(target_level), 0)
 
-    def test_set_equipment_preserves_unchanged_out_of_range_rank(self) -> None:
+    def test_set_all_equipment_rarities_updates_equipped_army_and_reserve(self) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        army_slot = document.unit_slots()[0]
+        reserve_slot = UNIT_SLOTS - 1
+        struct.pack_into("<h", document.state, RESERVE_COUNT_OFFSET, 1)
+        struct.pack_into(
+            "<I",
+            document.state,
+            ROSTER_OFFSET + reserve_slot * UNIT_SIZE + UNIT_USED_OFFSET,
+            1,
+        )
+        document.set_equipment(
+            army_slot,
+            [(100, 0, 1, 2), (200, 0, 1, 2)] + [(0, 0, 0, 0)] * 3,
+            [22, 50, 0, 0, 0],
+        )
+        document.set_equipment(
+            reserve_slot,
+            [(300, 0, 1, 2)] + [(0, 0, 0, 0)] * 4,
+            [25, 0, 0, 0, 0],
+        )
+        empty_item_base = document._item_base(army_slot, 2)
+        document.state[empty_item_base + EQUIPMENT_RARITY_OFFSET] = 77
+
+        self.assertEqual(document.set_all_equipment_rarities(100), 3)
+        self.assertEqual(
+            document.equipment_rarity_values(army_slot),
+            [100, 100, 77, 0, 0],
+        )
+        self.assertEqual(
+            document.equipment_rarity_values(reserve_slot),
+            [100, 0, 0, 0, 0],
+        )
+        self.assertEqual(document.set_all_equipment_rarities(100), 0)
+        with self.assertRaisesRegex(ValueError, "Item rarity must be"):
+            document.set_all_equipment_rarities(101)
+
+    def test_set_all_equipment_pop_capacities_updates_army_and_reserve(self) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        army_slot = document.unit_slots()[0]
+        reserve_slot = UNIT_SLOTS - 1
+        struct.pack_into("<h", document.state, RESERVE_COUNT_OFFSET, 1)
+        struct.pack_into(
+            "<I",
+            document.state,
+            ROSTER_OFFSET + reserve_slot * UNIT_SIZE + UNIT_USED_OFFSET,
+            1,
+        )
+        document.set_equipment(
+            army_slot,
+            [(100, 0, 1, 2), (200, 0, 1, 2)] + [(0, 0, 0, 0)] * 3,
+            pop_capacities=[4, 6, 0, 0, 0],
+        )
+        document.set_equipment(
+            reserve_slot,
+            [(300, 0, 1, 2)] + [(0, 0, 0, 0)] * 4,
+            pop_capacities=[2, 0, 0, 0, 0],
+        )
+        empty_item_base = document._item_base(army_slot, 2)
+        document.state[
+            empty_item_base + EQUIPMENT_RESIDENT_CAPACITY_OFFSET
+        ] = 7
+
+        self.assertEqual(document.set_all_equipment_pop_capacities(8), 3)
+        self.assertEqual(
+            document.equipment_pop_capacities(army_slot),
+            [8, 8, 7, 0, 0],
+        )
+        self.assertEqual(
+            document.equipment_pop_capacities(reserve_slot),
+            [8, 0, 0, 0, 0],
+        )
+        self.assertEqual(document.set_all_equipment_pop_capacities(8), 0)
+        with self.assertRaisesRegex(ValueError, "Item POP capacity must be"):
+            document.set_all_equipment_pop_capacities(
+                MAX_EQUIPMENT_POP_CAPACITY + 1
+            )
+
+    def test_set_equipment_preserves_unchanged_rank_above_catalog_limit(self) -> None:
         document = SaveDocument.from_bytes(make_save())
         slot = document.unit_slots()[0]
         item_base = ROSTER_OFFSET + slot * UNIT_SIZE + EQUIPMENT_OFFSET
         document.set_equipment(
             slot, [(10901, 0, 7, 24)] + [(0, 0, 0, 0)] * 4
         )
-        document.state[item_base + EQUIPMENT_RANK_OFFSET] = 101
+        document.state[item_base + EQUIPMENT_RANK_OFFSET] = 141
         values = document.equipment_values(slot)
-        values[0] = (10901, 50, 7, 101)
+        values[0] = (10901, 50, 7, 141)
 
         document.set_equipment(slot, values)
 
-        self.assertEqual(document.equipment_values(slot)[0], (10901, 50, 7, 101))
+        self.assertEqual(document.equipment_values(slot)[0], (10901, 50, 7, 141))
         self.assertEqual(document.set_all_equipment_levels(9999), 1)
-        self.assertEqual(document.equipment_values(slot)[0], (10901, 9999, 7, 101))
+        self.assertEqual(document.equipment_values(slot)[0], (10901, 9999, 7, 141))
 
         invalid_edit = document.equipment_values(slot)
-        invalid_edit[0] = (10901, 50, 7, 102)
+        invalid_edit[0] = (10901, 50, 7, 142)
         with self.assertRaisesRegex(ValueError, "Item rank must be"):
             document.set_equipment(slot, invalid_edit)
+
+    def test_set_equipment_accepts_catalog_rank_140_and_rejects_above_it(self) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        slot = document.unit_slots()[0]
+        document.set_equipment(
+            slot, [(10901, 0, 7, 140)] + [(0, 0, 0, 0)] * 4
+        )
+        self.assertEqual(document.equipment_values(slot)[0][3], 140)
+
+        invalid_edit = document.equipment_values(slot)
+        invalid_edit[0] = (10901, 0, 7, 141)
+        with self.assertRaisesRegex(ValueError, "Item rank must be"):
+            document.set_equipment(slot, invalid_edit)
+
+    def test_equipment_rarity_values_and_labels(self) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        slot = document.unit_slots()[0]
+        equipment = document.equipment_values(slot)
+        rarities = [24, 25, 49, 50, 100]
+
+        document.set_equipment(slot, equipment, rarities)
+
+        self.assertEqual(document.equipment_rarity_values(slot), rarities)
+        self.assertEqual(
+            [equipment_rarity_label(value) for value in rarities],
+            ["Common", "Rare", "Rare", "Legend", "Epic"],
+        )
+        self.assertEqual(equipment_rarity_label(101), "Unknown")
+        self.assertEqual(equipment_rarity_label(-1), "Unknown")
+
+        invalid_rarities = [24, 25, 49, 50, MAX_EQUIPMENT_RARITY + 1]
+        with self.assertRaisesRegex(ValueError, "Item rarity must be"):
+            document.set_equipment(slot, equipment, invalid_rarities)
+        self.assertEqual(document.equipment_rarity_values(slot), rarities)
+
+        base = document._item_base(slot, 3)
+        self.assertEqual(
+            document.state[base + EQUIPMENT_RARITY_OFFSET],
+            50,
+        )
+
+    def test_equipment_pop_capacity_edit_preserves_hidden_residents(self) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        slot = document.unit_slots()[0]
+        equipment = [(100, 0, 1, 2)] + [(0, 0, 0, 0)] * 4
+        document.set_equipment(
+            slot, equipment, pop_capacities=[6, 0, 0, 0, 0]
+        )
+        residents = [(3, 500, 700, True)] * 6 + [
+            (0, 0, 0, False)
+        ] * (ITEM_RESIDENT_COUNT - 6)
+        document.set_residents(slot, 0, residents)
+
+        document.set_equipment(
+            slot, equipment, pop_capacities=[4, 0, 0, 0, 0]
+        )
+
+        self.assertEqual(document.equipment_pop_capacities(slot)[0], 4)
+        self.assertEqual(document.resident_values(slot, 0), residents)
+
+        with self.assertRaisesRegex(ValueError, "Item POP capacity must be"):
+            document.set_equipment(
+                slot,
+                equipment,
+                pop_capacities=[
+                    MAX_EQUIPMENT_POP_CAPACITY + 1,
+                    0,
+                    0,
+                    0,
+                    0,
+                ],
+            )
+        self.assertEqual(document.equipment_pop_capacities(slot)[0], 4)
+
+    def test_assign_equipment_item_changes_or_replaces_save_data(self) -> None:
+        document = SaveDocument.from_bytes(make_save())
+        slot = document.unit_slots()[0]
+        document.set_equipment(
+            slot, [(100, 25, 5, 50)] + [(0, 0, 0, 0)] * 4
+        )
+        residents = [(3, 456, 789, True)] + [
+            (0, 0, 0, False)
+        ] * (ITEM_RESIDENT_COUNT - 1)
+        document.set_residents(slot, 0, residents)
+
+        document.assign_equipment_item(
+            slot, 0, 200, 4, 115, replace_item=False
+        )
+        self.assertEqual(document.equipment_values(slot)[0], (200, 25, 4, 115))
+        self.assertEqual(document.resident_values(slot, 0), residents)
+
+        document.assign_equipment_item(
+            slot, 0, 300, 9, 140, replace_item=True
+        )
+        self.assertEqual(document.equipment_values(slot)[0], (300, 0, 9, 140))
+        self.assertEqual(
+            document.resident_values(slot, 0),
+            [(0, 0, 0, False)] * ITEM_RESIDENT_COUNT,
+        )
+
+        document.assign_equipment_item(
+            slot, 0, 400, 2, None, replace_item=False
+        )
+        self.assertEqual(document.equipment_values(slot)[0], (400, 0, 2, 140))
 
     def test_set_all_unit_levels_scales_parameters_for_army_and_reserve(self) -> None:
         document = SaveDocument.from_bytes(make_save())
@@ -825,6 +1271,15 @@ class SaveFileTests(unittest.TestCase):
                 first_base + relative_offset,
                 MAX_UNIT_STAT_VALUE + 5_000_000,
             )
+        for index, relative_offset in enumerate(UNIT_EXTRACT_STAT_OFFSETS):
+            struct.pack_into(
+                "<Q",
+                document.state,
+                first_base + relative_offset,
+                MAX_UNIT_EXTRACT_STAT_VALUES[index] + 5_000_000
+                if index == 0
+                else index + 1,
+            )
         struct.pack_into(
             "<Q", document.state, first_base + UNIT_BASE_STAT_OFFSETS[2], 18_000_000
         )
@@ -839,7 +1294,9 @@ class SaveFileTests(unittest.TestCase):
             base = ROSTER_OFFSET + slot * UNIT_SIZE
             struct.pack_into("<I", document.state, base + UNIT_USED_OFFSET, 1)
             for index, relative_offset in enumerate(UNIT_STAT_OFFSETS):
-                struct.pack_into("<Q", document.state, base + relative_offset, index + 1)
+                struct.pack_into(
+                    "<Q", document.state, base + relative_offset, index + 1
+                )
             struct.pack_into(
                 "<Q", document.state, base + UNIT_CURRENT_HP_OFFSET, 777
             )
@@ -848,12 +1305,12 @@ class SaveFileTests(unittest.TestCase):
         self.assertEqual(document.set_all_unit_stats_to_target(), 0)
         for slot in (0, second_army_slot, reserve_slot):
             base = ROSTER_OFFSET + slot * UNIT_SIZE
-            for relative_offset in UNIT_STAT_OFFSETS:
+            for index, relative_offset in enumerate(UNIT_STAT_OFFSETS):
                 self.assertEqual(
                     struct.unpack_from("<Q", document.state, base + relative_offset)[0],
                     MAX_UNIT_STAT_VALUE + 5_000_000
                     if slot == 0
-                    else MAX_UNIT_STAT_VALUE,
+                    else index + 1,
                 )
             for index, relative_offset in enumerate(UNIT_BASE_STAT_OFFSETS):
                 self.assertEqual(
@@ -861,6 +1318,13 @@ class SaveFileTests(unittest.TestCase):
                     18_000_000
                     if slot == 0 and index == 2
                     else MAX_UNIT_STAT_VALUE,
+                )
+            for index, relative_offset in enumerate(UNIT_EXTRACT_STAT_OFFSETS):
+                self.assertEqual(
+                    struct.unpack_from("<Q", document.state, base + relative_offset)[0],
+                    MAX_UNIT_EXTRACT_STAT_VALUES[index] + 5_000_000
+                    if slot == 0 and index == 0
+                    else MAX_UNIT_EXTRACT_STAT_VALUES[index],
                 )
             self.assertEqual(
                 struct.unpack_from(
@@ -884,6 +1348,8 @@ class SaveFileTests(unittest.TestCase):
                 struct.pack_into("<Q", document.state, base + offset, 1000 + index)
             for index, offset in enumerate(UNIT_BASE_STAT_OFFSETS):
                 struct.pack_into("<Q", document.state, base + offset, 2000 + index)
+            for index, offset in enumerate(UNIT_EXTRACT_STAT_OFFSETS):
+                struct.pack_into("<Q", document.state, base + offset, 3000 + index)
             struct.pack_into(
                 "<Q",
                 document.state,
@@ -910,14 +1376,26 @@ class SaveFileTests(unittest.TestCase):
         struct.pack_into(
             "<Q", document.state, first_base + UNIT_BASE_STAT_OFFSETS[2], 15_000_000
         )
+        struct.pack_into(
+            "<Q",
+            document.state,
+            first_base + UNIT_EXTRACT_STAT_OFFSETS[0],
+            MAX_UNIT_EXTRACT_STAT_VALUES[0] + 5_000_000,
+        )
+        struct.pack_into(
+            "<Q",
+            document.state,
+            first_base + UNIT_EXTRACT_STAT_OFFSETS[2],
+            MAX_UNIT_EXTRACT_STAT_VALUES[2] + 5_000_000,
+        )
 
         self.assertEqual(document.set_all_unit_levels_and_max_stats(20), (2, 3))
         self.assertEqual(document.set_all_unit_levels_and_max_stats(20), (0, 0))
 
         for slot, expected_hp, expected_sp in (
-            (0, 12_000_000, MAX_UNIT_STAT_VALUE),
+            (0, 12_000_000, 1001),
             (second_army_slot, 77, 55),
-            (reserve_slot, MAX_UNIT_STAT_VALUE, MAX_UNIT_STAT_VALUE),
+            (reserve_slot, 1000, 1001),
         ):
             base = ROSTER_OFFSET + slot * UNIT_SIZE
             self.assertEqual(
@@ -927,9 +1405,7 @@ class SaveFileTests(unittest.TestCase):
             for index, offset in enumerate(UNIT_STAT_OFFSETS):
                 self.assertEqual(
                     struct.unpack_from("<Q", document.state, base + offset)[0],
-                    12_000_000
-                    if slot == 0 and index == 0
-                    else MAX_UNIT_STAT_VALUE,
+                    12_000_000 if slot == 0 and index == 0 else 1000 + index,
                 )
             for index, offset in enumerate(UNIT_BASE_STAT_OFFSETS):
                 self.assertEqual(
@@ -939,6 +1415,15 @@ class SaveFileTests(unittest.TestCase):
                     else 15_000_000
                     if slot == 0 and index == 2
                     else MAX_UNIT_STAT_VALUE,
+                )
+            for index, offset in enumerate(UNIT_EXTRACT_STAT_OFFSETS):
+                self.assertEqual(
+                    struct.unpack_from("<Q", document.state, base + offset)[0],
+                    MAX_UNIT_EXTRACT_STAT_VALUES[0] + 5_000_000
+                    if slot == 0 and index == 0
+                    else MAX_UNIT_EXTRACT_STAT_VALUES[2] + 5_000_000
+                    if slot == 0 and index == 2
+                    else MAX_UNIT_EXTRACT_STAT_VALUES[index],
                 )
             self.assertEqual(
                 struct.unpack_from("<Q", document.state, base + UNIT_CURRENT_HP_OFFSET)[0],

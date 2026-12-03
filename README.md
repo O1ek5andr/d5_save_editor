@@ -13,6 +13,10 @@ From the directory containing the checkout folder (for this workspace,
 python -m d5_save_editor.app
 ```
 
+The editor opens maximized. Character stats, weapon mastery, and equipped
+items use a compact layout intended to keep resident controls visible without
+scrolling on a typical desktop display.
+
 Open `Save_###.sav` or `AutoSave.sav` from:
 
 ```text
@@ -22,15 +26,27 @@ Open `Save_###.sav` or `AutoSave.sav` from:
 The first version edits:
 
 - HL (64-bit) and Item Points
-- Character level, Mana, and editable saved stats (HP, SP, ATK, DEF, INT, RES,
-  HIT, and SPD)
-- A batch action to set levels for all army and reserve characters and set
-  their current and base stats to the 10,000,000 cap
-- Actions to set one character's or all army/reserve characters' saved stats
-  to the 10,000,000 cap
+- Character level, Mana, editable current HP/SP, editable base stats and
+  accumulated extract bonuses, and the last calculated stats saved by the
+  game (HP, SP, ATK, DEF, INT, RES, HIT, and SPD)
+- Character movement and combat values: base/effective Move, Jump, Throw,
+  Counter, and Critical %, plus Attack range before weapon bonuses
+- A batch action to set levels for all army and reserve characters, with
+  approximate scaling of their current and base stats
+- Actions to raise one character's or all army/reserve characters' base stats
+  to at least 10,000,000 and accumulated Extract bonuses to verified
+  maximum-stat thresholds
 - Ten weapon mastery levels and aptitudes
-- The five equipped-item IDs, levels, types, and ranks for a selected character
+- The five equipped-item IDs, levels, types, catalog ranks (0–140), Rare
+  values, and POP capacities for a selected character
+- An Item Bag browser to search stored items, edit their properties and
+  residents, duplicate an item with its full record, or fill every empty slot
+  with copies of the selected item (Ctrl+B)
 - A batch action to set equipped-item levels across army and reserve characters
+- A batch action to set the Rare value on every equipped item across army and
+  reserve characters (Ctrl+R)
+- A batch action to set POP capacity on every equipped item across army and
+  reserve characters (Ctrl+P)
 - The serialized resident records on each equipped item, including resident
   ID, unsubdued level, maximum growth, and subdued state; resident actions
   respect each item's stored Pop capacity
@@ -44,9 +60,24 @@ The first version edits:
 - A separate Innocence Warehouse browser for editing existing value/growth
   fields, plus a bulk subdued action
 
-The editor exposes direct resident editing for equipped items and can move
-residents from equipped and unequipped saved items, but it does not expose a
-separate item warehouse editor. The Innocence Warehouse browser covers its
+The movement and combat editor shows base and effective values separately for
+Move, Jump, Throw, Counter, and Critical; Attack range is a single saved value.
+Effective values can include item bonuses.
+Current HP and SP are editable separately from their calculated maximums.
+The editable base stat and accumulated extract bonus fields are separate.
+Extract bonuses are the permanent values already applied to the character;
+editing them does not change an unused extract item's potency. The neighboring
+read-only fields show calculated values last saved by the game, which may
+change by a different amount than the popup when an extract is used. The
+in-game status screen may also show different totals after applying equipment
+and other bonuses.
+Attack range is the character's normal range before weapon bonuses.
+
+The Item Bag browser edits existing stored items and duplicates selected
+records byte-for-byte, including hidden fields and residents. Its batch fill
+action copies the selected record into every empty slot. Changing an item ID
+does not rebuild hidden item properties; verify such edits in-game. There is
+no delete action. The Innocence Warehouse browser covers its
 256-record table, edits value/growth fields, and preserves unmapped bytes; the
 batch transfer currently reserves one slot pending in-game validation of full
 capacity.
@@ -64,17 +95,38 @@ is protected from transfer, regardless of ID, to avoid moving special
 Innocents whose IDs are not mapped. Bulk subduing still skips known Unique
 Innocents (IDs 202 through 252 with value 1); the green Hostage Negotiator in
 the supplied screenshot maps to ID 229.
-`SystemSave.sav` is not edited. Equipment IDs are raw game IDs; the editor does
-not validate them against the game's item database, and changing an ID does not
-copy the other item's properties. Item levels can be set from 0 to 9999.
+`SystemSave.sav` is not edited. Click **Item...** beside an equipment slot to
+use the project's `items_catalog.txt` automatically and search equipment by
+name, type, ID, or rank. If that text catalog is absent, the picker can load an
+extracted `item.dat` or another text catalog. **Change** sets the selected
+item's ID, type, and known rank while preserving the slot's level and
+Innocents. **Replace** sets the catalog identity/rank, resets level to 0, and
+clears all resident records. Ranks 1–40 are mapped from the standard item-rank
+progression, and Carnage IDs map to ranks 101–140. The local text catalog does
+not specify ranks for every special/DLC item; those entries display an unknown
+rank and keep the save slot's existing rank when selected. Manual item IDs
+remain available, but changing an ID does not rebuild hidden item properties;
+verify edited items in-game. Each equipped item also has an editable **Rare**
+value, separate from rank and Pop capacity. Values 0–24 display as Common,
+25–49 as Rare, 50–99 as Legend, and 100 as Epic. **POP** capacity is editable
+from 0 to 8. Lowering it hides residents beyond the new limit but preserves
+their serialized records. Item levels can be set from 0 to 9999. The older
+[GameFAQs rank chart](https://gamefaqs.gamespot.com/ps4/835980-disgaea-5-alliance-of-vengeance/map/12096-item-rank-chart)
+and [detailed Scribd chart](https://www.scribd.com/document/352730965/Item-Rank-Chart-Detailed)
+cover the standard item-rank progression. The picker takes names and IDs from
+the local catalog and derives known ranks from the catalog's regular/Carnage ID
+sections. The optional binary catalog parser follows the
+[D5ModKit item schema](https://github.com/eraser4521/D5ModKit/blob/main/d5lib/schemas/item.json).
 
 The batch level action sets every army and reserve character to the chosen
-level and raises both current and base stat fields to at least 10,000,000.
-Individual and batch max-stat actions also raise both fields to that minimum;
-values already above 10,000,000 are preserved. The game recalculates current
-stats from base values on load. Editing HP/SP updates current HP/SP if they
-were full, or caps them at the new maximum. Equipment and other bonuses are
-separate.
+level and approximately scales their current and base stats. Individual and
+batch max-stat actions raise editable base stats to at least 10,000,000 and
+accumulated Extract bonuses to per-stat thresholds observed in `Save_077`;
+higher values are preserved. After game recalculation, the level-9999 test
+character reached HP 810,055,112 and 99,999,999 for SP and the other stats.
+Other characters may calculate differently. The read-only calculated fields
+show the game's last saved result; equipment and other bonuses may change the
+in-game totals.
 The references are the
 [Steam stat discussion](https://steamcommunity.com/app/803600/discussions/0/1748980761809715801/)
 and the [D5ModKit unit-field notes](https://github.com/eraser4521/D5ModKit/blob/main/d5lib/native/d5auto.c).
@@ -107,10 +159,25 @@ based on the
 [D5ModKit HABIT schema](https://github.com/eraser4521/D5ModKit/blob/main/d5lib/schemas/HABIT.json)
 and the [Steam Innocent guide](https://steamcommunity.com/sharedfiles/filedetails/?id=1550979800);
 verify the generated save in-game.
-Select a character to view or edit its eight saved stats in the
-**Character stats** section. Click **Apply character changes** to apply the
-edited character fields. Resource fields (HL and Item Points) are applied when
-you click **Save as new slot...**, which writes the changes to a new save file.
+Character, stat, weapon, and equipment edits are applied when you press Enter
+or move focus out of the edited field. HL and Item Points apply the same way.
+The **Set all character levels** action only sets levels and approximately
+scales stats; use **Max stats** separately when needed. Changes are held in
+memory until you choose **Save as new slot...**, which writes them to a new
+save file.
+
+Keyboard shortcuts:
+
+| Action | Shortcut |
+| --- | --- |
+| Open save | Ctrl+O |
+| Save copy | Ctrl+Shift+S |
+| Subdue equipped residents | Ctrl+Shift+U |
+| Set all equipped item levels | Ctrl+E |
+| Set all character levels | Ctrl+L |
+| Max stats for selected character | Ctrl+M |
+| Max stats for all characters | Ctrl+Shift+M |
+| Open Innocence Warehouse | Ctrl+I |
 
 ## Safety
 

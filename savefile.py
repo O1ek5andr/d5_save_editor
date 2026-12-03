@@ -27,13 +27,24 @@ UNIT_USED_OFFSET = 0x0
 UNIT_NAME_OFFSET = 0xBC8
 UNIT_LEVEL_OFFSET = 0x2DFC
 UNIT_MANA_OFFSET = 0x2DF8
-# Current calculated stats: max HP/SP, ATK, DEF, INT, RES, HIT, and SPD.
+# Calculated stats saved by the game: max HP/SP, ATK, DEF, INT, RES, HIT, and SPD.
 UNIT_STAT_NAMES = ("HP", "SP", "ATK", "DEF", "INT", "RES", "HIT", "SPD")
 UNIT_CURRENT_HP_OFFSET = 0x2CC8
 UNIT_CURRENT_SP_OFFSET = 0x2CD0
 UNIT_STAT_OFFSETS = (0x2CD8, 0x2CE0, *range(0x2CE8, 0x2D18, 8))
+UNIT_MOVEMENT_STAT_NAMES = ("Move", "Jump", "Throw", "Counter", "Critical %")
+UNIT_MOVEMENT_STAT_OFFSETS = (
+    (0x2E1C, 0x2E1D),
+    (0x2E1A, 0x2E1B),
+    (0x2E20, 0x2E21),
+    (0x2E1E, 0x2E1F),
+    (0x2E22, 0x2E23),
+)
+UNIT_ATTACK_RANGE_OFFSET = 0x2E25
 # Source stats used by the game to recalculate the current values when loading.
 UNIT_BASE_STAT_OFFSETS = tuple(range(0x2D18, 0x2D58, 8))
+# Accumulated permanent stat bonuses from consumed extracts.
+UNIT_EXTRACT_STAT_OFFSETS = tuple(range(0x2D58, 0x2D98, 8))
 UNIT_LEVEL_SCALED_STAT_OFFSETS = (
     UNIT_CURRENT_HP_OFFSET,
     UNIT_CURRENT_SP_OFFSET,
@@ -41,6 +52,17 @@ UNIT_LEVEL_SCALED_STAT_OFFSETS = (
     *UNIT_BASE_STAT_OFFSETS,
 )
 MAX_UNIT_STAT_VALUE = 10_000_000
+# Extract bonus thresholds observed in Save_077 at the game's displayed stat cap.
+MAX_UNIT_EXTRACT_STAT_VALUES = (
+    98_685_065,
+    910_000_000,
+    96_141_734,
+    94_375_814,
+    94_441_982,
+    94_518_467,
+    94_737_414,
+    94_104_098,
+)
 UNIT_WEAPON_OFFSET = 0x2DA8
 WEAPON_COUNT = 10
 WEAPON_SIZE = 8
@@ -52,6 +74,7 @@ ITEM_STORAGE_MAX_COUNT = (ARMY_COUNT_OFFSET - ITEM_STORAGE_OFFSET) // EQUIPMENT_
 EQUIPMENT_ID_OFFSET = 0x128
 EQUIPMENT_LEVEL_COPY_OFFSET = 0x12C
 EQUIPMENT_LEVEL_OFFSET = 0x13E
+EQUIPMENT_RARITY_OFFSET = 0x145
 EQUIPMENT_TYPE_OFFSET = 0x147
 EQUIPMENT_RESIDENT_CAPACITY_OFFSET = 0x148
 EQUIPMENT_RANK_OFFSET = 0x14C
@@ -106,8 +129,24 @@ MAX_HL = 0x7FFFFFFFFFFFFFFF
 MAX_ITEM_POINTS = 0xFFFFFFFF
 MAX_LEVEL = 9999
 MAX_WEAPON_LEVEL = 101
-MAX_EQUIPMENT_RANK = 39
+MAX_EQUIPMENT_RANK = 140
 MAX_EQUIPMENT_LEVEL = 9999
+MAX_EQUIPMENT_RARITY = 100
+MAX_EQUIPMENT_POP_CAPACITY = 8
+
+
+def equipment_rarity_label(rarity: int) -> str:
+    if not 0 <= rarity <= MAX_EQUIPMENT_RARITY:
+        return "Unknown"
+    if 0 <= rarity < 25:
+        return "Common"
+    if rarity < 50:
+        return "Rare"
+    if rarity < 100:
+        return "Legend"
+    if rarity == 100:
+        return "Epic"
+    return "Unknown"
 
 
 def _decode_header(data: bytes) -> bytes:
@@ -338,12 +377,46 @@ class SaveDocument:
             "class_id": class_id,
         }
 
+    def unit_current_hp_sp(self, slot: int) -> tuple[int, int]:
+        base = self._unit_base(slot)
+        return (
+            struct.unpack_from("<Q", self.state, base + UNIT_CURRENT_HP_OFFSET)[0],
+            struct.unpack_from("<Q", self.state, base + UNIT_CURRENT_SP_OFFSET)[0],
+        )
+
     def unit_stat_values(self, slot: int) -> list[int]:
+        base = self._unit_base(slot)
+        return [
+            struct.unpack_from("<Q", self.state, base + offset)[0]
+            for offset in UNIT_BASE_STAT_OFFSETS
+        ]
+
+    def unit_extract_stat_values(self, slot: int) -> list[int]:
+        base = self._unit_base(slot)
+        return [
+            struct.unpack_from("<Q", self.state, base + offset)[0]
+            for offset in UNIT_EXTRACT_STAT_OFFSETS
+        ]
+
+    def unit_calculated_stat_values(self, slot: int) -> list[int]:
         base = self._unit_base(slot)
         return [
             struct.unpack_from("<Q", self.state, base + offset)[0]
             for offset in UNIT_STAT_OFFSETS
         ]
+
+    def unit_movement_values(self, slot: int) -> list[tuple[int, int]]:
+        base = self._unit_base(slot)
+        return [
+            (self.state[base + base_offset], self.state[base + effective_offset])
+            for base_offset, effective_offset in UNIT_MOVEMENT_STAT_OFFSETS
+        ]
+
+    def unit_attack_range(self, slot: int) -> int:
+        base = self._unit_base(slot)
+        return struct.unpack_from(
+            "<H", self.state, base + UNIT_ATTACK_RANGE_OFFSET
+        )[0]
 
     def weapon_values(self, slot: int) -> list[tuple[int, int]]:
         base = self._unit_base(slot) + UNIT_WEAPON_OFFSET
@@ -362,6 +435,10 @@ class SaveDocument:
         mana: int,
         weapon_values: list[tuple[int, int]],
         unit_stats: list[int] | None = None,
+        movement_values: list[tuple[int, int]] | None = None,
+        attack_range: int | None = None,
+        current_hp_sp: tuple[int, int] | None = None,
+        extract_stats: list[int] | None = None,
     ) -> None:
         self._validate_range(level, 1, MAX_LEVEL, "Level")
         self._validate_range(mana, 0, 0xFFFFFFFF, "Mana")
@@ -379,6 +456,34 @@ class SaveDocument:
                 )
             for name, value in zip(UNIT_STAT_NAMES, unit_stats):
                 self._validate_range(value, 0, 0xFFFFFFFFFFFFFFFF, name)
+        if extract_stats is not None:
+            if len(extract_stats) != len(UNIT_EXTRACT_STAT_OFFSETS):
+                raise ValueError(
+                    f"exactly {len(UNIT_EXTRACT_STAT_OFFSETS)} extract bonuses are required"
+                )
+            for name, value in zip(UNIT_STAT_NAMES, extract_stats):
+                self._validate_range(
+                    value, 0, 0xFFFFFFFFFFFFFFFF, f"{name} extract bonus"
+                )
+        if current_hp_sp is not None:
+            if len(current_hp_sp) != 2:
+                raise ValueError("exactly current HP and SP values are required")
+            for name, value in zip(("Current HP", "Current SP"), current_hp_sp):
+                self._validate_range(value, 0, 0xFFFFFFFFFFFFFFFF, name)
+        if movement_values is not None:
+            if len(movement_values) != len(UNIT_MOVEMENT_STAT_NAMES):
+                raise ValueError(
+                    f"exactly {len(UNIT_MOVEMENT_STAT_NAMES)} movement stats are required"
+                )
+            for name, (base_value, effective_value) in zip(
+                UNIT_MOVEMENT_STAT_NAMES, movement_values
+            ):
+                self._validate_range(base_value, 0, 0xFF, f"{name} base")
+                self._validate_range(
+                    effective_value, 0, 0xFF, f"{name} effective"
+                )
+        if attack_range is not None:
+            self._validate_range(attack_range, 0, 0xFFFF, "Attack range")
 
         base = self._unit_base(slot)
         current_level = struct.unpack_from(
@@ -394,11 +499,31 @@ class SaveDocument:
         struct.pack_into("<I", self.state, base + UNIT_MANA_OFFSET, mana)
         for offset, value in parameter_updates:
             struct.pack_into("<Q", self.state, offset, value)
+        if current_hp_sp is not None:
+            struct.pack_into(
+                "<Q", self.state, base + UNIT_CURRENT_HP_OFFSET, current_hp_sp[0]
+            )
+            struct.pack_into(
+                "<Q", self.state, base + UNIT_CURRENT_SP_OFFSET, current_hp_sp[1]
+            )
+        if extract_stats is not None:
+            for offset, value in zip(UNIT_EXTRACT_STAT_OFFSETS, extract_stats):
+                struct.pack_into("<Q", self.state, base + offset, value)
         for index, (weapon_level, aptitude) in enumerate(weapon_values):
             weapon = base + UNIT_WEAPON_OFFSET + index * WEAPON_SIZE
             struct.pack_into("<I", self.state, weapon, _weapon_experience(weapon_level))
             self.state[weapon + 4] = weapon_level
             self.state[weapon + 6] = aptitude
+        if movement_values is not None:
+            for (base_offset, effective_offset), (base_value, effective_value) in zip(
+                UNIT_MOVEMENT_STAT_OFFSETS, movement_values
+            ):
+                self.state[base + base_offset] = base_value
+                self.state[base + effective_offset] = effective_value
+        if attack_range is not None:
+            struct.pack_into(
+                "<H", self.state, base + UNIT_ATTACK_RANGE_OFFSET, attack_range
+            )
 
     def set_all_unit_levels_and_approximate_stats(self, level: int) -> int:
         self._validate_range(level, 1, MAX_LEVEL, "Level")
@@ -431,6 +556,7 @@ class SaveDocument:
         changed_level_count = 0
         changed_stat_slots = set()
         max_stats = [MAX_UNIT_STAT_VALUE] * len(UNIT_STAT_OFFSETS)
+        max_extracts = list(MAX_UNIT_EXTRACT_STAT_VALUES)
 
         for slot in self.unit_slots():
             base = self._unit_base(slot)
@@ -442,6 +568,11 @@ class SaveDocument:
 
             unit_updates = self._unit_stat_write_updates(
                 base, max_stats, preserve_above_target=True
+            )
+            unit_updates.extend(
+                self._unit_extract_stat_write_updates(
+                    base, max_extracts, preserve_above_target=True
+                )
             )
             if unit_updates:
                 changed_stat_slots.add(slot)
@@ -459,6 +590,13 @@ class SaveDocument:
         updates = self._unit_stat_write_updates(
             base, values, preserve_above_target=True
         )
+        updates.extend(
+            self._unit_extract_stat_write_updates(
+                base,
+                list(MAX_UNIT_EXTRACT_STAT_VALUES),
+                preserve_above_target=True,
+            )
+        )
         for offset, value in updates:
             struct.pack_into("<Q", self.state, offset, value)
         return bool(updates)
@@ -466,11 +604,19 @@ class SaveDocument:
     def set_all_unit_stats_to_target(self) -> int:
         updates: list[tuple[int, int]] = []
         changed_slots = set()
+        max_extracts = list(MAX_UNIT_EXTRACT_STAT_VALUES)
         for slot in self.unit_slots():
             base = self._unit_base(slot)
             values = [MAX_UNIT_STAT_VALUE] * len(UNIT_STAT_OFFSETS)
             unit_updates = self._unit_stat_write_updates(
                 base, values, preserve_above_target=True
+            )
+            unit_updates.extend(
+                self._unit_extract_stat_write_updates(
+                    base,
+                    max_extracts,
+                    preserve_above_target=True,
+                )
             )
             if unit_updates:
                 changed_slots.add(slot)
@@ -488,36 +634,28 @@ class SaveDocument:
         preserve_above_target: bool = False,
     ) -> list[tuple[int, int]]:
         updates = []
-        for offset, value in zip(UNIT_STAT_OFFSETS, values):
-            full_offset = base + offset
-            current_value = struct.unpack_from("<Q", self.state, full_offset)[0]
-            new_value = max(current_value, value) if preserve_above_target else value
-            if current_value != new_value:
-                updates.append((full_offset, new_value))
-
         for offset, value in zip(UNIT_BASE_STAT_OFFSETS, values):
             full_offset = base + offset
             current_value = struct.unpack_from("<Q", self.state, full_offset)[0]
             new_value = max(current_value, value) if preserve_above_target else value
             if current_value != new_value:
                 updates.append((full_offset, new_value))
+        return updates
 
-        for current_offset, max_offset, new_max in (
-            (UNIT_CURRENT_HP_OFFSET, UNIT_STAT_OFFSETS[0], values[0]),
-            (UNIT_CURRENT_SP_OFFSET, UNIT_STAT_OFFSETS[1], values[1]),
-        ):
-            current = struct.unpack_from("<Q", self.state, base + current_offset)[0]
-            old_max = struct.unpack_from("<Q", self.state, base + max_offset)[0]
-            target_max = max(old_max, new_max) if preserve_above_target else new_max
-            new_current = (
-                target_max
-                if current == old_max
-                else min(current, target_max)
-            )
-            if preserve_above_target:
-                new_current = max(current, new_current)
-            if current != new_current:
-                updates.append((base + current_offset, new_current))
+    def _unit_extract_stat_write_updates(
+        self,
+        base: int,
+        values: list[int],
+        *,
+        preserve_above_target: bool = False,
+    ) -> list[tuple[int, int]]:
+        updates = []
+        for offset, value in zip(UNIT_EXTRACT_STAT_OFFSETS, values):
+            full_offset = base + offset
+            current_value = struct.unpack_from("<Q", self.state, full_offset)[0]
+            new_value = max(current_value, value) if preserve_above_target else value
+            if current_value != new_value:
+                updates.append((full_offset, new_value))
         return updates
 
     def _scaled_unit_stat_updates(
@@ -552,6 +690,44 @@ class SaveDocument:
         return [
             self._item_values(base + index * EQUIPMENT_SIZE)
             for index in range(EQUIPMENT_COUNT)
+        ]
+
+    def equipment_rarity_values(self, slot: int) -> list[int]:
+        base = self._unit_base(slot) + EQUIPMENT_OFFSET
+        return [
+            self.state[
+                base + index * EQUIPMENT_SIZE + EQUIPMENT_RARITY_OFFSET
+            ]
+            for index in range(EQUIPMENT_COUNT)
+        ]
+
+    def equipment_pop_capacities(self, slot: int) -> list[int]:
+        base = self._unit_base(slot) + EQUIPMENT_OFFSET
+        return [
+            self.state[
+                base
+                + index * EQUIPMENT_SIZE
+                + EQUIPMENT_RESIDENT_CAPACITY_OFFSET
+            ]
+            for index in range(EQUIPMENT_COUNT)
+        ]
+
+    def item_storage_values(self) -> list[tuple[int, int, int, int]]:
+        return [
+            self._item_values(item_base)
+            for item_base in self._item_storage_bases()
+        ]
+
+    def item_storage_rarity_values(self) -> list[int]:
+        return [
+            self.state[item_base + EQUIPMENT_RARITY_OFFSET]
+            for item_base in self._item_storage_bases()
+        ]
+
+    def item_storage_pop_capacities(self) -> list[int]:
+        return [
+            self.state[item_base + EQUIPMENT_RESIDENT_CAPACITY_OFFSET]
+            for item_base in self._item_storage_bases()
         ]
 
     def innocence_warehouse_slots(self) -> list[int]:
@@ -676,11 +852,29 @@ class SaveDocument:
             maxed_equipped_count,
         )
 
-    def set_equipment(self, slot: int, values: list[tuple[int, int, int, int]]) -> None:
+    def set_equipment(
+        self,
+        slot: int,
+        values: list[tuple[int, int, int, int]],
+        rarities: list[int] | None = None,
+        pop_capacities: list[int] | None = None,
+    ) -> None:
         if len(values) != EQUIPMENT_COUNT:
             raise ValueError(f"exactly {EQUIPMENT_COUNT} equipment entries are required")
+        if rarities is not None and len(rarities) != EQUIPMENT_COUNT:
+            raise ValueError(f"exactly {EQUIPMENT_COUNT} equipment rarities are required")
+        if pop_capacities is not None and len(pop_capacities) != EQUIPMENT_COUNT:
+            raise ValueError(f"exactly {EQUIPMENT_COUNT} POP capacities are required")
         base = self._unit_base(slot) + EQUIPMENT_OFFSET
         current_values = self.equipment_values(slot)
+        current_rarities = (
+            self.equipment_rarity_values(slot) if rarities is not None else None
+        )
+        current_pop_capacities = (
+            self.equipment_pop_capacities(slot)
+            if pop_capacities is not None
+            else None
+        )
         for current, proposed in zip(current_values, values):
             item_id, item_level, item_type, rank = proposed
             if item_id != current[0]:
@@ -693,6 +887,21 @@ class SaveDocument:
                 self._validate_range(item_type, 0, 0xFF, "Item type")
             if rank != current[3]:
                 self._validate_range(rank, 0, MAX_EQUIPMENT_RANK, "Item rank")
+        if rarities is not None and current_rarities is not None:
+            for current, proposed in zip(current_rarities, rarities):
+                if proposed != current:
+                    self._validate_range(
+                        proposed, 0, MAX_EQUIPMENT_RARITY, "Item rarity"
+                    )
+        if pop_capacities is not None and current_pop_capacities is not None:
+            for current, proposed in zip(current_pop_capacities, pop_capacities):
+                if proposed != current:
+                    self._validate_range(
+                        proposed,
+                        0,
+                        MAX_EQUIPMENT_POP_CAPACITY,
+                        "Item POP capacity",
+                    )
 
         for index, (item_id, item_level, item_type, rank) in enumerate(values):
             item = base + index * EQUIPMENT_SIZE
@@ -703,6 +912,126 @@ class SaveDocument:
             struct.pack_into("<H", self.state, item + EQUIPMENT_LEVEL_OFFSET, item_level)
             self.state[item + EQUIPMENT_TYPE_OFFSET] = item_type
             self.state[item + EQUIPMENT_RANK_OFFSET] = rank
+            if rarities is not None:
+                self.state[item + EQUIPMENT_RARITY_OFFSET] = rarities[index]
+            if pop_capacities is not None:
+                self.state[item + EQUIPMENT_RESIDENT_CAPACITY_OFFSET] = (
+                    pop_capacities[index]
+                )
+
+    def assign_equipment_item(
+        self,
+        slot: int,
+        item_index: int,
+        item_id: int,
+        item_type: int,
+        catalog_rank: int | None,
+        *,
+        replace_item: bool,
+    ) -> None:
+        self._validate_range(item_index, 0, EQUIPMENT_COUNT - 1, "Equipment slot")
+        self._validate_range(item_id, 1, 0xFFFF, "Item ID")
+        self._validate_range(item_type, 1, 0xFF, "Item type")
+
+        values = self.equipment_values(slot)
+        _, current_level, _, current_rank = values[item_index]
+        rank = current_rank if catalog_rank is None else catalog_rank
+        if catalog_rank is not None:
+            self._validate_range(catalog_rank, 0, MAX_EQUIPMENT_RANK, "Item rank")
+        values[item_index] = (
+            item_id,
+            0 if replace_item else current_level,
+            item_type,
+            rank,
+        )
+        self.set_equipment(slot, values)
+
+        if replace_item:
+            self.set_residents(
+                slot,
+                item_index,
+                [(0, 0, 0, False)] * ITEM_RESIDENT_COUNT,
+            )
+
+    def set_item_storage_item(
+        self,
+        item_index: int,
+        item_id: int,
+        item_level: int,
+        item_type: int,
+        rank: int,
+        rarity: int,
+        pop_capacity: int,
+    ) -> None:
+        item_base = self._item_storage_base(item_index)
+        current = self._item_values(item_base)
+        current_rarity = self.state[item_base + EQUIPMENT_RARITY_OFFSET]
+        current_pop_capacity = self.state[
+            item_base + EQUIPMENT_RESIDENT_CAPACITY_OFFSET
+        ]
+
+        if item_id != current[0]:
+            self._validate_range(item_id, 1, 0xFFFF, "Item ID")
+        if item_level != current[1]:
+            self._validate_range(
+                item_level, 0, MAX_EQUIPMENT_LEVEL, "Item level"
+            )
+        if item_type != current[2]:
+            self._validate_range(item_type, 0, 0xFF, "Item type")
+        if rank != current[3]:
+            self._validate_range(rank, 0, MAX_EQUIPMENT_RANK, "Item rank")
+        if rarity != current_rarity:
+            self._validate_range(
+                rarity, 0, MAX_EQUIPMENT_RARITY, "Item rarity"
+            )
+        if pop_capacity != current_pop_capacity:
+            self._validate_range(
+                pop_capacity,
+                0,
+                MAX_EQUIPMENT_POP_CAPACITY,
+                "Item POP capacity",
+            )
+
+        struct.pack_into("<H", self.state, item_base + EQUIPMENT_ID_OFFSET, item_id)
+        self._set_item_level(item_base, item_level)
+        self.state[item_base + EQUIPMENT_TYPE_OFFSET] = item_type
+        self.state[item_base + EQUIPMENT_RANK_OFFSET] = rank
+        self.state[item_base + EQUIPMENT_RARITY_OFFSET] = rarity
+        self.state[item_base + EQUIPMENT_RESIDENT_CAPACITY_OFFSET] = pop_capacity
+
+    def duplicate_item_storage_item(self, item_index: int) -> int:
+        bases = self._item_storage_bases()
+        if not 0 <= item_index < len(bases):
+            raise ValueError("select an item from the item bag to duplicate")
+        if len(bases) >= ITEM_STORAGE_MAX_COUNT:
+            raise ValueError("the item bag is full")
+
+        source_base = bases[item_index]
+        destination_base = ITEM_STORAGE_OFFSET + len(bases) * EQUIPMENT_SIZE
+        copied_item = bytes(
+            self.state[source_base : source_base + EQUIPMENT_SIZE]
+        )
+        self.state[destination_base : destination_base + EQUIPMENT_SIZE] = (
+            copied_item
+        )
+        return len(bases)
+
+    def duplicate_item_storage_item_to_fill(self, item_index: int) -> int:
+        bases = self._item_storage_bases()
+        if not 0 <= item_index < len(bases):
+            raise ValueError("select an item from the item bag to duplicate")
+        empty_count = ITEM_STORAGE_MAX_COUNT - len(bases)
+        if empty_count == 0:
+            raise ValueError("the item bag is full")
+
+        source_base = bases[item_index]
+        copied_item = bytes(
+            self.state[source_base : source_base + EQUIPMENT_SIZE]
+        )
+        destination_base = ITEM_STORAGE_OFFSET + len(bases) * EQUIPMENT_SIZE
+        destination_end = destination_base + empty_count * EQUIPMENT_SIZE
+        self.state[destination_base:destination_end] = copied_item * empty_count
+        return empty_count
 
     def set_all_equipment_levels(self, level: int) -> int:
         self._validate_range(level, 0, MAX_EQUIPMENT_LEVEL, "Item level")
@@ -727,6 +1056,49 @@ class SaveDocument:
             self._set_item_level(item_base, level)
         return len(updates)
 
+    def set_all_equipment_rarities(self, rarity: int) -> int:
+        self._validate_range(rarity, 0, MAX_EQUIPMENT_RARITY, "Item rarity")
+        rarity_offsets: list[int] = []
+        for slot in self.unit_slots():
+            base = self._unit_base(slot) + EQUIPMENT_OFFSET
+            for item_index, item in enumerate(self.equipment_values(slot)):
+                if item[0] == 0:
+                    continue
+                rarity_offset = (
+                    base + item_index * EQUIPMENT_SIZE + EQUIPMENT_RARITY_OFFSET
+                )
+                if self.state[rarity_offset] != rarity:
+                    rarity_offsets.append(rarity_offset)
+
+        for rarity_offset in rarity_offsets:
+            self.state[rarity_offset] = rarity
+        return len(rarity_offsets)
+
+    def set_all_equipment_pop_capacities(self, pop_capacity: int) -> int:
+        self._validate_range(
+            pop_capacity,
+            0,
+            MAX_EQUIPMENT_POP_CAPACITY,
+            "Item POP capacity",
+        )
+        capacity_offsets: list[int] = []
+        for slot in self.unit_slots():
+            base = self._unit_base(slot) + EQUIPMENT_OFFSET
+            for item_index, item in enumerate(self.equipment_values(slot)):
+                if item[0] == 0:
+                    continue
+                capacity_offset = (
+                    base
+                    + item_index * EQUIPMENT_SIZE
+                    + EQUIPMENT_RESIDENT_CAPACITY_OFFSET
+                )
+                if self.state[capacity_offset] != pop_capacity:
+                    capacity_offsets.append(capacity_offset)
+
+        for capacity_offset in capacity_offsets:
+            self.state[capacity_offset] = pop_capacity
+        return len(capacity_offsets)
+
     def resident_values(
         self, slot: int, item_index: int
     ) -> list[tuple[int, int, int, bool]]:
@@ -737,6 +1109,23 @@ class SaveDocument:
         if self._item_values(item_base)[0] == 0:
             return 0
         return self._resident_capacity_at(item_base)
+
+    def item_storage_resident_values(
+        self, item_index: int
+    ) -> list[tuple[int, int, int, bool]]:
+        return self._resident_values_at(self._item_storage_base(item_index))
+
+    def item_storage_resident_capacity(self, item_index: int) -> int:
+        return self._resident_capacity_at(
+            self._item_storage_base(item_index)
+        )
+
+    def set_item_storage_residents(
+        self,
+        item_index: int,
+        values: list[tuple[int, int, int, bool]],
+    ) -> None:
+        self._set_residents_at(self._item_storage_base(item_index), values)
 
     def _resident_values_at(self, item_base: int) -> list[tuple[int, int, int, bool]]:
         values = []
@@ -969,7 +1358,13 @@ class SaveDocument:
             if self._item_values(item_base)[0] == 0:
                 return bases
             bases.append(item_base)
-        raise ValueError("could not find the end of the saved item list")
+        return bases
+
+    def _item_storage_base(self, item_index: int) -> int:
+        bases = self._item_storage_bases()
+        if not 0 <= item_index < len(bases):
+            raise ValueError(f"item bag slot {item_index + 1} is out of range")
+        return bases[item_index]
 
     def _item_base(self, slot: int, item_index: int) -> int:
         self._validate_range(item_index, 0, EQUIPMENT_COUNT - 1, "Equipment slot")
