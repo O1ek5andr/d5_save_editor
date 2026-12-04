@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import tkinter as tk
+import webbrowser
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import Callable
@@ -128,6 +129,10 @@ class SaveEditor:
                 accelerator=accelerator,
             )
         menu_bar.add_cascade(label="Tools", menu=tools_menu)
+
+        help_menu = tk.Menu(menu_bar, tearoff=False)
+        help_menu.add_command(label="About...", command=self.show_about)
+        menu_bar.add_cascade(label="Help", menu=help_menu)
         self.root.configure(menu=menu_bar)
 
         self._bind_hotkey("<Control-o>", self.open_save)
@@ -482,6 +487,94 @@ class SaveEditor:
             padding=(12, 0, 12, 10),
         ).pack(anchor="w")
 
+    def show_about(self) -> None:
+        window = tk.Toplevel(self.root)
+        window.title("About Disgaea 5 Complete Save Editor")
+        window.transient(self.root)
+        window.resizable(False, False)
+
+        content = ttk.Frame(window, padding=16)
+        content.pack(fill="both", expand=True)
+        ttk.Label(
+            content,
+            text="Disgaea 5 Complete Save Editor",
+            font=("TkDefaultFont", 12, "bold"),
+        ).pack(anchor="w")
+        ttk.Label(
+            content,
+            text=(
+                "An unofficial, offline save editor for Disgaea 5 Complete "
+                "on Windows PC.\n"
+                "Project by O1ek5andr. Always keep a separate save backup."
+            ),
+            justify="left",
+            wraplength=460,
+        ).pack(anchor="w", pady=(6, 12))
+
+        ttk.Label(content, text="Project and research references").pack(
+            anchor="w", pady=(0, 4)
+        )
+        references = (
+            (
+                "Project home (O1ek5andr/d5_save_editor)",
+                "https://github.com/O1ek5andr/d5_save_editor",
+            ),
+            (
+                "D5ModKit save parser and format notes",
+                "https://github.com/eraser4521/D5ModKit/blob/main/d5lib/savegame.py",
+            ),
+            (
+                "D5ModKit executable/save analysis",
+                "https://github.com/eraser4521/D5ModKit/blob/main/docs/EXE_ANALYSIS.md",
+            ),
+            (
+                "Disgaea 5 save dumper by qeedquan",
+                "https://github.com/qeedquan/game_format_dumpers/blob/master/disgaea5/save-dumper.go",
+            ),
+            (
+                "Disgaea 5 Complete community research",
+                "https://fearlessrevolution.com/viewtopic.php?f=4&t=6692",
+            ),
+        )
+        for label, url in references:
+            link = ttk.Label(
+                content,
+                text=label,
+                cursor="hand2",
+                foreground="#0563c1",
+                font=("TkDefaultFont", 9, "underline"),
+            )
+            link.pack(anchor="w", pady=1)
+            link.bind(
+                "<Button-1>",
+                lambda _event, target=url: self._open_about_link(
+                    target, window
+                ),
+            )
+
+        ttk.Label(
+            content,
+            text=(
+                "This is a community project and is not affiliated with "
+                "Nippon Ichi Software or NIS America."
+            ),
+            justify="left",
+            wraplength=460,
+        ).pack(anchor="w", pady=(12, 10))
+        ttk.Button(content, text="Close", command=window.destroy).pack(
+            anchor="e"
+        )
+        window.bind("<Escape>", lambda _event: window.destroy())
+        window.grab_set()
+
+    def _open_about_link(self, url: str, parent: tk.Toplevel) -> None:
+        if not webbrowser.open(url):
+            messagebox.showerror(
+                "Could not open link",
+                f"Open this address in your browser:\n{url}",
+                parent=parent,
+            )
+
     def open_save(self) -> None:
         filename = filedialog.askopenfilename(
             title="Open Disgaea 5 Complete save",
@@ -496,6 +589,7 @@ class SaveEditor:
             messagebox.showerror("Could not open save", str(error))
             return
 
+        self._ensure_item_catalog(prompt_if_missing=False)
         self.document = document
         self.unit_slots = slots
         self.selected_slot = None
@@ -621,12 +715,14 @@ class SaveEditor:
             item_name.set(self._equipment_catalog_name(values[0]))
         self._open_equipment_catalog_dialog(item_index)
 
-    def _ensure_item_catalog(self) -> bool:
+    def _ensure_item_catalog(self, *, prompt_if_missing: bool = True) -> bool:
         if self.item_catalog is not None:
             return True
 
         path = Path(__file__).with_name("items_catalog.txt")
         if not path.is_file():
+            if not prompt_if_missing:
+                return False
             catalog_path = filedialog.askopenfilename(
                 title="Open an item catalog",
                 filetypes=[
@@ -884,7 +980,11 @@ class SaveEditor:
             ):
                 item_id, level, item_type, rank = values
                 entry = self.item_catalog_by_id.get(item_id)
-                item_name = entry.name if entry is not None else "Unknown item"
+                item_name = (
+                    entry.name
+                    if entry is not None
+                    else f"Unknown item (ID {item_id})"
+                )
                 type_name = EQUIPMENT_TYPE_NAMES.get(item_type, str(item_type))
                 class_name = equipment_rarity_label(rarity)
                 searchable = (
@@ -1094,7 +1194,11 @@ class SaveEditor:
         document = self.document
         slot = self.selected_slot
         catalog = sorted(
-            self.item_catalog,
+            (
+                entry
+                for entry in self.item_catalog
+                if entry.equipment_type is not None
+            ),
             key=lambda entry: (
                 entry.equipment_type,
                 entry.name.casefold(),
@@ -1167,6 +1271,8 @@ class SaveEditor:
             entry = selected_catalog_entry()
             if entry is None:
                 return
+            if entry.equipment_type is None:
+                return
             if replace_item and not messagebox.askyesno(
                 "Replace equipped item",
                 f"Replace slot {item_index + 1} with {entry.name}?\n\n"
@@ -1235,6 +1341,7 @@ class SaveEditor:
                 tree.delete(row)
             matches = []
             for entry in catalog:
+                assert entry.equipment_type is not None
                 type_name = EQUIPMENT_TYPE_NAMES[entry.equipment_type]
                 searchable = (
                     f"{entry.name} {entry.item_id} {type_name} "
@@ -1276,7 +1383,9 @@ class SaveEditor:
 
     def _equipment_catalog_name(self, item_id: int) -> str:
         entry = self.item_catalog_by_id.get(item_id)
-        return entry.name if entry is not None else ""
+        if entry is not None:
+            return entry.name
+        return f"Unknown item (ID {item_id})" if item_id else ""
 
     def _update_equipment_rarity_label(self, item_index: int) -> None:
         item_id = self.equipment_vars[item_index][0].get().strip()

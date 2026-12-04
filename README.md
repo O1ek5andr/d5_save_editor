@@ -13,6 +13,8 @@ From the directory containing the checkout folder (for this workspace,
 python -m d5_save_editor.app
 ```
 
+You can also double-click `run_editor.bat` inside the project folder.
+
 The editor opens maximized. Character stats, weapon mastery, and equipped
 items use a compact layout intended to keep resident controls visible without
 scrolling on a typical desktop display.
@@ -74,8 +76,10 @@ and other bonuses.
 Attack range is the character's normal range before weapon bonuses.
 
 The Item Bag browser edits existing stored items and duplicates selected
-records byte-for-byte, including hidden fields and residents. Its batch fill
-action copies the selected record into every empty slot. Changing an item ID
+records byte-for-byte, including hidden fields and residents. The bundled
+catalog supplies names for equipment and listed consumable, Item World, and
+Chara World items. Its batch fill action copies the selected record into every
+empty slot. Changing an item ID
 does not rebuild hidden item properties; verify such edits in-game. There is
 no delete action. The Innocence Warehouse browser covers its
 256-record table, edits value/growth fields, and preserves unmapped bytes; the
@@ -96,9 +100,10 @@ Innocents whose IDs are not mapped. Bulk subduing still skips known Unique
 Innocents (IDs 202 through 252 with value 1); the green Hostage Negotiator in
 the supplied screenshot maps to ID 229.
 `SystemSave.sav` is not edited. Click **Item...** beside an equipment slot to
-use the project's `items_catalog.txt` automatically and search equipment by
-name, type, ID, or rank. If that text catalog is absent, the picker can load an
-extracted `item.dat` or another text catalog. **Change** sets the selected
+search the bundled `items_catalog.txt` by name, type, ID, or rank. The same
+catalog supplies names in the Item Bag browser, including non-equipment items.
+If the bundled catalog is absent, the picker can load an extracted `item.dat`
+or another text catalog. **Change** sets the selected
 item's ID, type, and known rank while preserving the slot's level and
 Innocents. **Replace** sets the catalog identity/rank, resets level to 0, and
 clears all resident records. Ranks 1–40 are mapped from the standard item-rank
@@ -113,9 +118,10 @@ from 0 to 8. Lowering it hides residents beyond the new limit but preserves
 their serialized records. Item levels can be set from 0 to 9999. The older
 [GameFAQs rank chart](https://gamefaqs.gamespot.com/ps4/835980-disgaea-5-alliance-of-vengeance/map/12096-item-rank-chart)
 and [detailed Scribd chart](https://www.scribd.com/document/352730965/Item-Rank-Chart-Detailed)
-cover the standard item-rank progression. The picker takes names and IDs from
-the local catalog and derives known ranks from the catalog's regular/Carnage ID
-sections. The optional binary catalog parser follows the
+cover the standard item-rank progression. The picker takes equipment names and
+IDs from the local catalog and derives known ranks from its regular/Carnage ID
+sections. Items not in the catalog are shown as `Unknown item (ID n)` so their
+IDs remain visible and searchable. The optional binary catalog parser follows the
 [D5ModKit item schema](https://github.com/eraser4521/D5ModKit/blob/main/d5lib/schemas/item.json).
 
 The batch level action sets every army and reserve character to the chosen
@@ -187,6 +193,9 @@ is the next unused `Save_###.sav` in the same folder, so the game can load it as
 a separate slot. Close the game before loading the edited slot.
 
 Keep a separate backup of your saves before using any editor.
+
+For step-by-step installation and editing instructions, see
+[STEAM_MANUAL.md](./STEAM_MANUAL.md).
 
 ## Verify
 

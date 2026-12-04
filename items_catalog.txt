@@ -1,0 +1,1746 @@
+Item IDs:
+-----Regular-----
+Fists
+101:Thimble
+102:Rubber Gloves
+103:Dress Gloves
+104:Magic Hand
+105:Forehead Flicker
+106:Catcher's Mitt
+107:Grip Dynamometer
+108:Handmade Bracers
+109:Brass Knuckles
+110:Brawler's Cestuses
+111:Massager
+112:Power Knuckles
+113:Fisticuffs Deluxe
+114:Jugular Thrust
+115:Singauta
+116:Cross Counter
+117:Hand Power
+118:Kung Fu Fist
+119:Thorny Mittens
+120:Bagh Nakh
+121:Robot Arms
+122:Ninja Claws
+123:Jamadhar
+124:Venom Hands
+125:Vice Indicator
+126:Burning Karate
+127:Silver Gauntlet
+128:Dragon Buster
+129:Kingly Himantes
+130:Hero Punch
+131:Southern Cross
+132:Death's Grip
+133:Dark Fist
+134:Three-Year Killer
+135:Zodiac
+136:Golden Right
+137:God Hand
+138:Cosmo Breaker
+139:Ultimus
+140:Hrimthurse
+141:Thiassi
+142:Muspell
+
+Fun Weapons (Fists)
+1101:TV
+1102:Watermelon
+1103:Pie
+5206:Overlord Fist
+5306:Wolf Fang
+5501:Burning Blow
+5503:Dark Hero Soul
+
+Swords
+201:Replica Sword
+202:Rusted Sword
+203:Survival Knife
+204:Kitchen Knife
+205:Versatile Billhook
+206:Vine Blade
+207:Mail Breaker
+208:Jewel Blossom
+209:Assassin Dagger
+210:Machete
+211:Knight's Sabre
+212:Civilian's Jitte
+213:Parazonium
+214:Gladiator
+215:Justice Blade
+216:Aqua Sword
+217:Duskbane
+218:Mighty Shotel
+219:Mysterious Blade
+220:Weaponized Hagoita
+221:Ridill
+222:Demon's Knife
+223:Overlord's Sword
+224:Blutgang
+225:Laser Blade
+226:Evil Edge
+227:Swordsman's Legend
+228:Hauteclaire
+229:Bloody Blade
+230:Durandal
+231:Lion King's Edge
+232:Samosek Sword
+233:Dragon Warrior
+234:Satan's Sword
+235:Aroundight
+236:Genie's Blade
+237:Nodens
+238:Claiomh Solais
+239:Yoshitsuna
+240:Baal Sword
+241:Glimmerblade
+242:Catastophe
+243:Fire Runeblade
+244:Wind Runeblade
+245:Ice Runeblade
+
+Fun Weapons (Swords)
+1104:Tennis Racket
+1105:Sunflower
+1106:Paper Fan
+1107:Umbrella
+1108:Fresh Sardine
+1109:Raised Flag
+1110:Leek
+1111:Tri-Colored Mochi
+1112:Flute
+1113:Bouquet
+5204:Overlord Sword
+5301:Death Sickle
+5305:Evil Edge
+5401:Super Hero Sword
+5404:Genie's Blade
+5601:Zetta Sword
+
+
+Spears
+301:Old Bamboo Spear
+302:Training Spear
+303:Wave Spear
+304:Ruyi Bang
+305:Bardiche
+306:Halberd
+307:Iron Spear Fork
+308:Spuntone
+309:Cross Spear
+310:Floral Spear
+311:La Chauve-Souris
+312:Large Naginata
+313:Light Partisan
+314:Sky Piercer
+315:Moonshadow Spear
+316:Sunset Lance
+317:Obsidian Spear
+318:Hornet Pike
+319:Devil Fork
+320:Spirit Pike
+321:Orcish Glaive
+322:Shaman Lance
+323:Elder Spear
+324:Snake Spear
+325:Valkyrie Spear
+326:Oracle Spear
+327:Chitragupta
+328:Fallen Angel Spear
+329:Dynastic Guandao
+330:Trident
+331:Grasida
+332:Kagutsuchi Pike
+333:Trishula
+334:Romulus' Spear
+335:Grand Tepes
+336:Worm Spear
+337:Nailgun Spear
+338:Laevataeinn
+339:Drill Emperor
+340:Pillar of Dialgo
+341:Saturn's Edge
+342:Star Lord
+343:L'Avent Schere
+
+Fun Weapons (Spears)
+
+1114:Shovel
+1115:Push Broom
+1116:Mic
+1117:Paintbrush
+1118:Sign
+1119:Necktie
+1120:Harpoon
+1121:Peace Sign
+1122:Spork
+5205:Elder Spear
+
+Bows
+401:Driftwood Bow
+402:Toy Bow
+403:Wooden Bow
+404:Thorny Bow
+405:Longbow
+406:Bow of Scales
+407:Bone Hunter
+408:Fairy Arch
+409:Unicorn Bow
+410:Nethershroud Bow
+411:Sky Hunter
+412:Shadow Howler
+413:Venom Fang Bow
+414:Earthen Bow
+415:Metal Hunter
+416:Snuff Bow
+417:Bow of Miracles
+418:Shell Sparrow
+419:Godspeed Bow
+420:Blooming Flower
+421:Skogsra
+422:Golden Bow
+423:Undine Bow
+424:Sylphid
+425:Bow of Spirits
+426:Bow of Leraje
+427:Dragon's Jaw
+428:Harpuia
+429:Stymphalia
+430:Crossy Bow
+431:Failnaught
+432:Goddess' Starbow
+433:Drake Hunter
+434:Erythron
+435:Gustav's Bow
+436:Lovely Cupid
+437:Infernal Raven
+438:Shekinah's Bow
+439:Majin Greatbow
+440:Devine
+441:Sleipnir
+442:Artemis
+
+Fun Weapons (Bows)
+1123:Tambourine
+1124:Flower Wreath
+1125:Balance Toy
+1126:Hanger
+1127:Rainbow
+1128:Folding Fan
+5307:Lovely Cupid
+
+Guns
+501:Water Pistol
+502:Worn Bowgun
+503:Junk Shooter
+504:Customized Replica
+505:Hand Blaster
+506:Assault Magnum
+507:Shock Gun
+508:Thunder Jet
+509:Night Revolver
+510:Silent Army
+511:Netherworld Musket
+512:Shooter's Edge
+513:Twin Danger
+514:Dirty Boy
+515:Bugle M13
+516:Drill Blaster
+517:Vapor Cannon
+518:Welrod MK II
+519:Black Ball
+520:Hell Commando
+521:Round Chaser
+522:Energy Cannon
+523:Flame Thrower
+524:Electric Pulse
+525:Gjallarhorn
+526:Technical Shooter
+527:Raiden's Gun
+528:Shinatsuhiko's Gun
+529:Panzer Blaster
+530:Hanarr's Hammer
+531:Titania
+532:Crusade
+533:Crimson Launcher
+534:Cosmo Gun
+535:Hand of Glory
+536:Hades Ruination
+537:Demiurge
+538:Absolution
+539:Wave Particle Shot
+540:Akerte
+541:Amalgam Flame
+542:Invincible
+543:MB9AS
+544:Brunhilde
+
+Fun Weapons (Guns)
+1129:Megaphone
+1130:Squirt Gun
+1131:Curry
+1132:Chopstick Gun
+1133:Chicken
+1134:Banana
+5302:Prinnical Shooter
+5402:Golden Gun
+5502:Noble Rose
+
+Axes
+601:Pebble Axe
+602:Nail Bat
+603:Wood Cutter's Axe
+604:Battle Gavel
+605:Guillotine Axe
+606:Labrys
+607:War Hammer
+608:Silver Axe
+609:Viking Axe
+610:Windblade War Axe
+611:Butcher's Cleaver
+612:Crescent Axe
+613:Bewitched Axe
+614:Attaxe on Titan
+615:Metal Slasher
+616:Guilty Axe
+617:Deadly Anchor
+618:Golden Hatchet
+619:Flame Club
+620:Demon's Club
+621:Gemstone Hammer
+622:Sledgehammer
+623:Ogre Axe
+624:Dinosaur Greataxe
+625:Mad Cleaver
+626:Angel's Axe
+627:Spiked Ball Hammer
+628:Lovely Axe
+629:Crystal Axe
+630:Axe of Despair
+631:Skeggiold
+632:Liquid Edge
+633:Chronos Crucible
+634:Holy Axe Clover
+635:Beam Axe
+636:God's Wing Axe
+637:Sonic Spinning Saw
+638:Mjolnir
+639:Tezcatlipoca
+640:Zillion Buster
+641:Gaia Impact
+642:Ragnarok
+
+Fun Weapons (Axes)
+1135:Toy Hammer
+1136:Lollipop
+1137:Kitty Paw Stick
+1138:Guitar
+1139:Referee Fan
+1140:Trophy
+1141:Beetle
+1142:Meat Shank
+5303:Enhanced Axe
+5405:Lovely Axe
+
+Staves
+701:Just a Stick
+702:Cute fearlessrevolution
+703:Wooden Cane
+704:Magician's Stick
+705:Simple Mace
+706:Territory Cane
+707:Jewel fearlessrevolution
+708:Shell Staff
+709:Bat Staff
+710:White Feather Fan
+711:Orb Scepter
+712:Pixie Staff
+713:Red Beast
+714:Hammer Rod
+715:Joker Staff
+716:Silver Rod
+717:Sorcerer fearlessrevolution
+718:Staff of Logic
+719:Cross Impact
+720:Prinny Staff
+721:Rose Regalia
+722:Emerald Staff
+723:Mermaid Cane
+724:Stardust Rod
+725:Sunshine Rod
+726:Alice's Magic fearlessrevolution
+727:Souther Staff
+728:Golden Scepter
+729:Requiem
+730:Emperor's Scepter
+731:Aphrodite
+732:Holy Heaven Cane
+733:Skadi's Ice Staff
+734:Eclipse fearlessrevolution
+735:Apollo's Staff
+736:Circe's fearlessrevolution
+737:Fortuna
+738:Almighty Staff
+739:Solomon's Staff
+740:Genesis fearlessrevolution
+741:Trisenses
+742:Yggdrasil
+
+Fun Weapons (Staves)
+1143:Toy-on-a-Stick
+1144:Balloon
+1145:Coiling Stick
+1146:Fried Shrimp
+5201:Pure Stick
+5202:Prinny Book
+5203:Usagi Picture Book
+5602:Sacred Tome
+5603:Replica Book Zetta
+
+Monster Weapons (ATK)
+901:Paw Gloves
+902:Sharp Bone
+903:Hooked Claw
+904:Crab Pincer
+905:Spider Thread
+906:Jellyfish Stinger
+907:Porcupine
+908:Cobra Twist
+909:Bull's Horn
+910:Strange Feelers
+911:Spikey Shell
+912:Wolf Fang
+913:Bear Claw
+914:Hammer Head
+915:Thorn Whip
+916:Lionheart
+917:Death's Embrace
+918:Tsuchinoko
+919:Jack O' Lantern
+920:Amanojaku Horn
+921:Gremlin Effect
+922:Chimera DNA
+923:Leafy Fan
+924:Salamander Breath
+925:Thunder Bird
+926:Pegasus Hoof
+927:Dark Aura
+928:Cockatrice Beak
+929:Raiju's Howl
+930:Lamia's Coil
+931:Titan's Fist
+932:Death's Scythe
+933:Garuda's Wing
+934:Fenrir's Fang
+935:Dragon Force
+936:Insanity Eye
+937:Devil Matrix
+938:Yama's Wrath
+939:Uroborus Ring
+940:Baal Body
+941:Lucifer Dyne
+942:Makai Wars
+5308:Cosmic Horrors
+5604:Pandemonium
+
+Monster Weapons (INT)
+1001:Medal of Unworth
+1002:Unfortunate Medal
+1003:Medal of the Weak
+1004:Distasteful Medal
+1005:Underling's Medal
+1006:Medal of Sloth
+1007:Crude Medal
+1008:Puppet's Medal
+1009:Eerie Medal
+1010:Medal of Evil
+1011:Revealing Medal
+1012:Counterfeit Medal
+1013:Medal of Oblivion
+1014:Delinquency Medal
+1015:Medal of Greed
+1016:Haughty Medal
+1017:Dangerous Medal
+1018:Sinister Medal
+1019:Strange Medal
+1020:Medal of Darkness
+1021:Medal of Surprise
+1022:Cursed Medal
+1023:Medal of Misery
+1024:Nightmare Medal
+1025:Enthusiastic Medal
+1026:Medal of Happiness
+1027:Medal of Purity
+1028:Medal of Tenacity
+1029:Warrior's Medal
+1030:Medal of Hell
+1031:Phantasmal Medal
+1032:Iron Man Medal
+1033:Elegant Medal
+1034:Angel's Medal
+1035:Audacious Medal
+1036:Twinkling Medal
+1037:Emperor's Medal
+1038:Majin's Medal
+1039:Medal of Awakening
+1040:Dark Galaxy Medal
+1041:Legendary Medal
+1042:Heartless Medal
+5403:E. Academy Diploma
+5406:Scent of Niblhenne
+
+Armors
+1201:Wrinkly Clothes
+1202:Pot Lid
+1203:Thin Cape
+1204:Cotton Bandana
+1205:Festival Clothes
+1206:Light Shield
+1207:Maiden's Chihaya
+1208:Life Jacket
+1209:Top Hat
+1210:Camo-Clothes
+1211:Magical Vest
+1212:Round Shield
+1213:Mascot Costume
+1214:Bikini Armor
+1215:Iron Mask
+1216:Chain Mail
+1217:Power Suit
+1218:Shell Shield
+1219:Ninja Clothes
+1220:Dress Armor
+1221:Witch's Hat
+1222:Dandy Gown
+1223:Scale Mail
+1224:Duralumin Shield
+1225:Brigandine
+1226:Revenge Cloth
+1227:Imperial Crown
+1228:Passion Vest
+1229:Samurai Armor
+1230:Spartan Shield
+1231:Hero Suit
+1232:Valkyrie Dress
+1233:Hildegrim
+1234:Hachiryu Armor
+1235:Orichalcum Shield
+1236:Overlord Armor
+1237:Alloy Robosuit
+1238:Hades Helm
+1239:Aegis Shield
+1240:Hercules' Armor
+
+Belts
+1301:Power Belt
+1302:Exertion Belt
+1303:Energy Belt
+1304:Beastly Belt
+1305:Aura Belt
+1306:Spirit Belt
+1307:Bravery Belt
+1308:Black Belt
+1309:Ubermensch
+1310:Orion's Belt
+
+Shoes
+1401:Slippers
+1402:Cross-Trainers
+1403:Ninja Tabi
+1404:Falcon Shoes
+1405:Aero Sneakers
+1406:Winged Boots
+1407:Angel's Shoes
+1408:Accelerator
+1409:Vernier Thruster
+1410:Barefoot X
+5701:Axel Gear
+
+Orbs
+1501:Common Orb
+1502:Psycho Orb
+1503:Dark Orb
+1504:Bloody Orb
+1505:Astral Orb
+1506:Lunar Orb
+1507:Royal Orb
+1508:Holy Orb
+1509:Chaos Orb
+1510:Universal Orb
+
+Glasses
+1601:Glasses
+1602:Binoculars
+1603:Nerd Glasses
+1604:Plastic Nose
+1605:Opera Glasses
+1606:Nightvision
+1607:Crosshair
+1608:Foresight
+1609:Destiny Lens
+1610:Providence
+
+Muscles
+1701:Brawny Muscle
+1702:Kung-Fu Muscle
+1703:Spirit Muscle
+1704:Fight Muscle
+1705:Ace Muscle
+1706:Victory Muscle
+1707:Dream Muscle
+1708:World Muscle
+1709:Star Muscle
+1710:Cosmo Muscle
+
+Emblems
+1801:Imperial Seal
+1802:Dark Rosary
+1803:Devil Ring
+1804:Feather Token
+1805:Sophia's Mirror
+1806:Pravda Pendant
+1807:Royal Ring
+1808:Testament
+1809:Exodus
+1810:Arcadia
+1811:Trapezohedron
+
+Consumables
+2001:ABC Gum
+2002:Mint Gum
+2003:Hard Candy
+2004:Cotton Candy
+2005:Taiyaki
+2006:Chocolate
+2007:Flan
+2008:Eclair
+2009:Shortcake
+2010:Sundae
+2011:Opened Soda
+2012:Unopened Soda
+2013:Cafe au Lait
+2014:Yam Starch
+2015:BBQ Sauce
+2016:Egg Yolk
+2017:Protein Shake
+2018:Bloody Mary
+2019:Sake
+2020:Mushroom Soup
+2031:Sardine
+2032:Caterpillar Egg
+2033:Charred Newt
+2034:Chicken Blood
+2035:Snake Kidney
+2036:Yummy Kimchee
+2037:Frog Sweat
+2038:Immortal Pill
+2039:Soma
+2040:Elixir
+2041:Organic Sardine
+2051:Fairy Dust
+
+Food
+2300:Hamburger
+2301:Ramen
+2302:Sukiyaki
+2303:Sushi
+2304:Eel and Rice
+2310:Miso Soup
+2311:Cream of Corn Soup
+2312:Chicken Soup
+2313:Bouillabaisse
+2314:Mom's Special Stew
+2320:Wannabe Curry
+2321:Average Curry
+2322:Princely Curry
+2323:Rabbit Curry
+2324:Chicken Curry
+2325:Veggie Curry
+2326:Pork Curry
+2327:Green Curry
+2328:Seafood Curry
+2329:Curry Soup
+2330:Beef Curry
+2331:Spicy Curry
+2332:Bear Curry
+2333:Delightful Curry
+2334:Special Curry
+
+Elixirs
+2091:Mana Potion I
+2092:Mana Potion II
+2093:Mana Potion III
+2094:Mana Potion IV
+2095:Mana Potion V
+2111:EXP Potion I
+2112:EXP Potion II
+2113:EXP Potion III
+2114:EXP Potion IV
+2115:EXP Potion V
+2121:Stamina Shard
+2122:Spirit Shard
+2123:Strength Shard
+2124:Endurance Shard
+2125:Mind Shard
+2126:Resistance Shard
+2127:Finesse Shard
+2128:Agility Shard
+2150:Magic Extract
+
+Attack Items
+2101:Stealing Hand
+2102:Plunder Hand
+2103:Cha-Ching Hand
+2104:Bandit's Hand
+2105:Awesome Hand
+2160:Rotten Garbage
+2161:Throwing Knife
+2162:Healing Shot
+2163:Medal
+2164:Demon's Bullet
+2165:Shuriken
+2166:Javelin
+2167:Fire Scroll
+2168:Ice Scroll
+2169:Lightning Scroll
+2170:Handaxe
+2171:Toy Prinny
+2172:Dart
+2173:Pocket Shrine
+2174:A Single Rose
+2175:Iron Ball
+2176:Claymore Lance
+2177:Blazing Ruby
+2178:Glacier Fragment
+2179:Raijin's Fist
+2180:Holy Water
+2181:Judgement Cross
+2182:Rocket Punch
+2183:Satellite Laser
+
+Assembly Items
+2071:Angel Cake
+2072:Gold Bar
+2074:Treasure Box
+2081:Bomb
+2082:Medicine
+2083:Hard Liquor
+2084:Chloroform
+2085:Speakers
+
+Item World Items
+2201:Mr. Gency Exit
+2202:Diver-5
+2203:Diver-10
+2204:Diver-20
+2210:Filler 0.5
+2211:Filler Up
+2212:Filler G
+2213:Filler EX
+
+Chara World Items
+2400:Forward by One
+2401:Forward by Two
+2402:Forward by Three
+2403:Forward by Four
+2404:Forward by Five
+2405:Forward by Six
+2406:Forward by Lots
+2407:Forward by Tons
+2408:Taxi Ticket
+2409:Limo Ticket
+2410:Bumper Soul
+2420:Rift Generator
+2421:Switcher Ring
+2430:Action Booster
+2440:Grid Paper
+2441:12-Sided Die
+2442:Quick Draw
+2443:Victor's Ego
+2444:Devil's Spirit
+2445:4D Printer
+2446:Evil God's Voice
+2447:Dodging Advice
+2448:Strategy Textbook
+2449:Future Calculator
+2450:Cracked Hourglass
+2451:Grandpa's Clock
+2452:Mature Hourglass
+2453:Chronos Hourglass
+2454:Kairos Clock
+2460:Construction Order
+2470:Ghost Cat's Bell
+2480:Dowsing Rod
+
+3001:Secret Scroll
+
+------Carnage Dimension-----
+Carnage Fists
+10101:Thimble
+10102:Rubber Gloves
+10103:Dress Gloves
+10104:Magic Hand
+10105:Forehead Flicker
+10106:Catcher's Mitt
+10107:Grip Dynamometer
+10108:Handmade Bracers
+10109:Brass Knuckles
+10110:Brawler's Cestuses
+10111:Massager
+10112:Power Knuckles
+10113:Fisticuffs Deluxe
+10114:Jugular Thrust
+10115:Singauta
+10116:Cross Counter
+10117:Hand Power
+10118:Kung Fu Fist
+10119:Thorny Mittens
+10120:Bagh Nakh
+10121:Robot Arms
+10122:Ninja Claws
+10123:Jamadhar
+10124:Venom Hands
+10125:Vice Indicator
+10126:Burning Karate
+10127:Silver Gauntlet
+10128:Dragon Buster
+10129:Kingly Himantes
+10130:Hero Punch
+10131:Southern Cross
+10132:Death's Grip
+10133:Dark Fist
+10134:Three-Year Killer
+10135:Zodiac
+10136:Golden Right
+10137:God Hand
+10138:Cosmo Breaker
+10139:Ultimus
+10140:Hrimthurse
+10141:Thiassi
+10142:Muspell
+
+Carnage Fun Weapons (Fists)
+11101:TV
+11102:Watermelon
+11103:Pie
+
+Carnage Swords
+10201:Replica Sword
+10202:Rusted Sword
+10203:Survival Knife
+10204:Kitchen Knife
+10205:Versatile Billhook
+10206:Vine Blade
+10207:Mail Breaker
+10208:Jewel Blossom
+10209:Assassin Dagger
+10210:Machete
+10211:Knight's Sabre
+10212:Civilian's Jitte
+10213:Parazonium
+10214:Gladiator
+10215:Justice Blade
+10216:Aqua Sword
+10217:Duskbane
+10218:Mighty Shotel
+10219:Mysterious Blade
+10220:Weaponized Hagoita
+10221:Ridill
+10222:Demon's Knife
+10223:Overlord's Sword
+10224:Blutgang
+10225:Laser Blade
+10226:Evil Edge
+10227:Swordsman's Legend
+10228:Hauteclaire
+10229:Bloody Blade
+10230:Durandal
+10231:Lion King's Edge
+10232:Samosek Sword
+10233:Dragon Warrior
+10234:Satan's Sword
+10235:Aroundight
+10236:Genie's Blade
+10237:Nodens
+10238:Claiomh Solais
+10239:Yoshitsuna
+10240:Baal Sword
+10241:Glimmerblade
+10242:Catastophe
+
+Carnage Fun Weapons (Swords)
+11104:Tennis Racket
+11105:Sunflower
+11106:Paper Fan
+11107:Umbrella
+11108:Fresh Sardine
+11109:Raised Flag
+11110:Leek
+11111:Tri-Colored Mochi
+11112:Flute
+11113:Bouquet
+
+
+Carnage Spears
+10301:Old Bamboo Spear
+10302:Training Spear
+10303:Wave Spear
+10304:Ruyi Bang
+10305:Bardiche
+10306:Halberd
+10307:Iron Spear Fork
+10308:Spuntone
+10309:Cross Spear
+10310:Floral Spear
+10311:La Chauve-Souris
+10312:Large Naginata
+10313:Light Partisan
+10314:Sky Piercer
+10315:Moonshadow Spear
+10316:Sunset Lance
+10317:Obsidian Spear
+10318:Hornet Pike
+10319:Devil Fork
+10320:Spirit Pike
+10321:Orcish Glaive
+10322:Shaman Lance
+10323:Elder Spear
+10324:Snake Spear
+10325:Valkyrie Spear
+10326:Oracle Spear
+10327:Chitragupta
+10328:Fallen Angel Spear
+10329:Dynastic Guandao
+10330:Trident
+10331:Grasida
+10332:Kagutsuchi Pike
+10333:Trishula
+10334:Romulus' Spear
+10335:Grand Tepes
+10336:Worm Spear
+10337:Nailgun Spear
+10338:Laevataeinn
+10339:Drill Emperor
+10340:Pillar of Dialgo
+10341:Saturn's Edge
+10342:Star Lord
+
+Carnage Fun Weapons (Spears)
+
+11114:Shovel
+11115:Push Broom
+11116:Mic
+11117:Paintbrush
+11118:Sign
+11119:Necktie
+11120:Harpoon
+11121:Peace Sign
+11122:Spork
+
+Carnage Bows
+10401:Driftwood Bow
+10402:Toy Bow
+10403:Wooden Bow
+10404:Thorny Bow
+10405:Longbow
+10406:Bow of Scales
+10407:Bone Hunter
+10408:Fairy Arch
+10409:Unicorn Bow
+10410:Nethershroud Bow
+10411:Sky Hunter
+10412:Shadow Howler
+10413:Venom Fang Bow
+10414:Earthen Bow
+10415:Metal Hunter
+10416:Snuff Bow
+10417:Bow of Miracles
+10418:Shell Sparrow
+10419:Godspeed Bow
+10420:Blooming Flower
+10421:Skogsra
+10422:Golden Bow
+10423:Undine Bow
+10424:Sylphid
+10425:Bow of Spirits
+10426:Bow of Leraje
+10427:Dragon's Jaw
+10428:Harpuia
+10429:Stymphalia
+10430:Crossy Bow
+10431:Failnaught
+10432:Goddess' Starbow
+10433:Drake Hunter
+10434:Erythron
+10435:Gustav's Bow
+10436:Lovely Cupid
+10437:Infernal Raven
+10438:Shekinah's Bow
+10439:Majin Greatbow
+10440:Devine
+10441:Sleipnir
+10442:Artemis
+
+Carnage Fun Weapons (Bows)
+11123:Tambourine
+11124:Flower Wreath
+11125:Balance Toy
+11126:Hanger
+11127:Rainbow
+11128:Folding Fan
+
+Carnage Guns
+10501:Water Pistol
+10502:Worn Bowgun
+10503:Junk Shooter
+10504:Customized Replica
+10505:Hand Blaster
+10506:Assault Magnum
+10507:Shock Gun
+10508:Thunder Jet
+10509:Night Revolver
+10510:Silent Army
+10511:Netherworld Musket
+10512:Shooter's Edge
+10513:Twin Danger
+10514:Dirty Boy
+10515:Bugle M13
+10516:Drill Blaster
+10517:Vapor Cannon
+10518:Welrod MK II
+10519:Black Ball
+10520:Hell Commando
+10521:Round Chaser
+10522:Energy Cannon
+10523:Flame Thrower
+10524:Electric Pulse
+10525:Gjallarhorn
+10526:Technical Shooter
+10527:Raiden's Gun
+10528:Shinatsuhiko's Gun
+10529:Panzer Blaster
+10530:Hanarr's Hammer
+10531:Titania
+10532:Crusade
+10533:Crimson Launcher
+10534:Cosmo Gun
+10535:Hand of Glory
+10536:Hades Ruination
+10537:Demiurge
+10538:Absolution
+10539:Wave Particle Shot
+10540:Akerte
+10541:Amalgam Flame
+10542:Invincible
+
+Carnage Fun Weapons (Guns)
+11129:Megaphone
+11130:Squirt Gun
+11131:Curry
+11132:Chopstick Gun
+11133:Chicken
+11134:Banana
+
+Carnage Axes
+10601:Pebble Axe
+10602:Nail Bat
+10603:Wood Cutter's Axe
+10604:Battle Gavel
+10605:Guillotine Axe
+10606:Labrys
+10607:War Hammer
+10608:Silver Axe
+10609:Viking Axe
+10610:Windblade War Axe
+10611:Butcher's Cleaver
+10612:Crescent Axe
+10613:Bewitched Axe
+10614:Attaxe on Titan
+10615:Metal Slasher
+10616:Guilty Axe
+10617:Deadly Anchor
+10618:Golden Hatchet
+10619:Flame Club
+10620:Demon's Club
+10621:Gemstone Hammer
+10622:Sledgehammer
+10623:Ogre Axe
+10624:Dinosaur Greataxe
+10625:Mad Cleaver
+10626:Angel's Axe
+10627:Spiked Ball Hammer
+10628:Lovely Axe
+10629:Crystal Axe
+10630:Axe of Despair
+10631:Skeggiold
+10632:Liquid Edge
+10633:Chronos Crucible
+10634:Holy Axe Clover
+10635:Beam Axe
+10636:God's Wing Axe
+10637:Sonic Spinning Saw
+10638:Mjolnir
+10639:Tezcatlipoca
+10640:Zillion Buster
+10641:Gaia Impact
+10642:Ragnarok
+
+Carnage Fun Weapons (Axes)
+11135:Toy Hammer
+11136:Lollipop
+11137:Kitty Paw Stick
+11138:Guitar
+11139:Referee Fan
+11140:Trophy
+11141:Beetle
+11142:Meat Shank
+
+Carnage Staves
+10701:Just a Stick
+10702:Cute fearlessrevolution
+10703:Wooden Cane
+10704:Magician's Stick
+10705:Simple Mace
+10706:Territory Cane
+10707:Jewel fearlessrevolution
+10708:Shell Staff
+10709:Bat Staff
+10710:White Feather Fan
+10711:Orb Scepter
+10712:Pixie Staff
+10713:Red Beast
+10714:Hammer Rod
+10715:Joker Staff
+10716:Silver Rod
+10717:Sorcerer fearlessrevolution
+10718:Staff of Logic
+10719:Cross Impact
+10720:Prinny Staff
+10721:Rose Regalia
+10722:Emerald Staff
+10723:Mermaid Cane
+10724:Stardust Rod
+10725:Sunshine Rod
+10726:Alice's Magic fearlessrevolution
+10727:Souther Staff
+10728:Golden Scepter
+10729:Requiem
+10730:Emperor's Scepter
+10731:Aphrodite
+10732:Holy Heaven Cane
+10733:Skadi's Ice Staff
+10734:Eclipse fearlessrevolution
+10735:Apollo's Staff
+10736:Circe's fearlessrevolution
+10737:Fortuna
+10738:Almighty Staff
+10739:Solomon's Staff
+10740:Genesis fearlessrevolution
+10741:Trisenses
+10742:Yggdrasil
+
+Carnage Fun Weapons (Staves)
+11143:Toy-on-a-Stick
+11144:Balloon
+11145:Coiling Stick
+11146:Fried Shrimp
+
+Carnage Monster Weapons (ATK)
+10901:Paw Gloves
+10902:Sharp Bone
+10903:Hooked Claw
+10904:Crab Pincer
+10905:Spider Thread
+10906:Jellyfish Stinger
+10907:Porcupine
+10908:Cobra Twist
+10909:Bull's Horn
+10910:Strange Feelers
+10911:Spikey Shell
+10912:Wolf Fang
+10913:Bear Claw
+10914:Hammer Head
+10915:Thorn Whip
+10916:Lionheart
+10917:Death's Embrace
+10918:Tsuchinoko
+10919:Jack O' Lantern
+10920:Amanojaku Horn
+10921:Gremlin Effect
+10922:Chimera DNA
+10923:Leafy Fan
+10924:Salamander Breath
+10925:Thunder Bird
+10926:Pegasus Hoof
+10927:Dark Aura
+10928:Cockatrice Beak
+10929:Raiju's Howl
+10930:Lamia's Coil
+10931:Titan's Fist
+10932:Death's Scythe
+10933:Garuda's Wing
+10934:Fenrir's Fang
+10935:Dragon Force
+10936:Insanity Eye
+10937:Devil Matrix
+10938:Yama's Wrath
+10939:Uroborus Ring
+10940:Baal Body
+10941:Lucifer Dyne
+10942:Makai Wars
+
+Carnage Monster Weapons (INT)
+11001:Medal of Unworth
+11002:Unfortunate Medal
+11003:Medal of the Weak
+11004:Distasteful Medal
+11005:Underling's Medal
+11006:Medal of Sloth
+11007:Crude Medal
+11008:Puppet's Medal
+11009:Eerie Medal
+11010:Medal of Evil
+11011:Revealing Medal
+11012:Counterfeit Medal
+11013:Medal of Oblivion
+11014:Delinquency Medal
+11015:Medal of Greed
+11016:Haughty Medal
+11017:Dangerous Medal
+11018:Sinister Medal
+11019:Strange Medal
+11020:Medal of Darkness
+11021:Medal of Surprise
+11022:Cursed Medal
+11023:Medal of Misery
+11024:Nightmare Medal
+11025:Enthusiastic Medal
+11026:Medal of Happiness
+11027:Medal of Purity
+11028:Medal of Tenacity
+11029:Warrior's Medal
+11030:Medal of Hell
+11031:Phantasmal Medal
+11032:Iron Man Medal
+11033:Elegant Medal
+11034:Angel's Medal
+11035:Audacious Medal
+11036:Twinkling Medal
+11037:Emperor's Medal
+11038:Majin's Medal
+11039:Medal of Awakening
+11040:Dark Galaxy Medal
+11041:Legendary Medal
+11042:Heartless Medal
+
+Carnage Armors
+11201:Wrinkly Clothes
+11202:Pot Lid
+11203:Thin Cape
+11204:Cotton Bandana
+11205:Festival Clothes
+11206:Light Shield
+11207:Maiden's Chihaya
+11208:Life Jacket
+11209:Top Hat
+11210:Camo-Clothes
+11211:Magical Vest
+11212:Round Shield
+11213:Mascot Costume
+11214:Bikini Armor
+11215:Iron Mask
+11216:Chain Mail
+11217:Power Suit
+11218:Shell Shield
+11219:Ninja Clothes
+11220:Dress Armor
+11221:Witch's Hat
+11222:Dandy Gown
+11223:Scale Mail
+11224:Duralumin Shield
+11225:Brigandine
+11226:Revenge Cloth
+11227:Imperial Crown
+11228:Passion Vest
+11229:Samurai Armor
+11230:Spartan Shield
+11231:Hero Suit
+11232:Valkyrie Dress
+11233:Hildegrim
+11234:Hachiryu Armor
+11235:Orichalcum Shield
+11236:Overlord Armor
+11237:Alloy Robosuit
+11238:Hades Helm
+11239:Aegis Shield
+11240:Hercules' Armor
+
+Carnage Belts
+11301:Power Belt
+11302:Exertion Belt
+11303:Energy Belt
+11304:Beastly Belt
+11305:Aura Belt
+11306:Spirit Belt
+11307:Bravery Belt
+11308:Black Belt
+11309:Ubermensch
+11310:Orion's Belt
+
+Carnage Shoes
+11401:Slippers
+11402:Cross-Trainers
+11403:Ninja Tabi
+11404:Falcon Shoes
+11405:Aero Sneakers
+11406:Winged Boots
+11407:Angel's Shoes
+11408:Accelerator
+11409:Vernier Thruster
+11410:Barefoot X
+15701:Axel Gear
+
+Carnage Orbs
+11501:Common Orb
+11502:Psycho Orb
+11503:Dark Orb
+11504:Bloody Orb
+11505:Astral Orb
+11506:Lunar Orb
+11507:Royal Orb
+11508:Holy Orb
+11509:Chaos Orb
+11510:Universal Orb
+
+Carnage Glasses
+11601:Glasses
+11602:Binoculars
+11603:Nerd Glasses
+11604:Plastic Nose
+11605:Opera Glasses
+11606:Nightvision
+11607:Crosshair
+11608:Foresight
+11609:Destiny Lens
+11610:Providence
+
+Carnage Muscles
+11701:Brawny Muscle
+11702:Kung-Fu Muscle
+11703:Spirit Muscle
+11704:Fight Muscle
+11705:Ace Muscle
+11706:Victory Muscle
+11707:Dream Muscle
+11708:World Muscle
+11709:Star Muscle
+11710:Cosmo Muscle
+
+Carnage Emblems
+11801:Imperial Seal
+11802:Dark Rosary
+11803:Devil Ring
+11804:Feather Token
+11805:Sophia's Mirror
+11806:Pravda Pendant
+11807:Royal Ring
+11808:Testament
+11809:Exodus
+11810:Arcadia
+11811:Trapezohedron
+
+Carnage Consumables
+12001:ABC Gum
+12002:Mint Gum
+12003:Hard Candy
+12004:Cotton Candy
+12005:Taiyaki
+12006:Chocolate
+12007:Flan
+12008:Eclair
+12009:Shortcake
+12010:Sundae
+12011:Opened Soda
+12012:Unopened Soda
+12013:Cafe au Lait
+12014:Yam Starch
+12015:BBQ Sauce
+12016:Egg Yolk
+12017:Protein Shake
+12018:Bloody Mary
+12019:Sake
+12020:Mushroom Soup
+12031:Sardine
+12032:Caterpillar Egg
+12033:Charred Newt
+12034:Chicken Blood
+12035:Snake Kidney
+12036:Yummy Kimchee
+12037:Frog Sweat
+12038:Immortal Pill
+12039:Soma
+12040:Elixir
+12041:Organic Sardine
+12051:Fairy Dust
+
+
+Item Picture:
+Fists
+3000:Fist
+
+Fun Weapons (Fists)
+3050:TV
+3051:Watermelon
+3052:Pie
+3000:Overlord Fist
+3000:Wolf Fang
+3000:Burning Blow
+3000:Dark Hero Soul
+
+Swords
+3101:Replica Sword
+3102:Rusted Sword
+3103:Survival Knife
+3104:Kitchen Knife
+3105:Versatile Billhook
+3106:Vine Blade
+3107:Mail Breaker
+3108:Jewel Blossom
+3109:Assassin Dagger
+3110:Machete
+3111:Knight's Sabre
+3112:Civilian's Jitte
+3113:Parazonium
+3114:Gladiator
+3115:Justice Blade
+3116:Aqua Sword
+3117:Duskbane
+3118:Mighty Shotel
+3119:Mysterious Blade
+3120:Weaponized Hagoita
+3121:Ridill
+3122:Demon's Knife
+3123:Overlord's Sword
+3124:Blutgang
+3125:Laser Blade
+3126:Evil Edge
+3127:Swordsman's Legend
+3128:Hauteclaire
+3129:Bloody Blade
+3130:Durandal
+3131:Lion King's Edge
+3132:Samosek Sword
+3133:Dragon Warrior
+3134:Satan's Sword
+3135:Aroundight
+3136:Genie's Blade
+3137:Nodens
+3138:Claiomh Solais
+3139:Yoshitsuna
+3140:Baal Sword
+3141:Glimmerblade
+3142:Catastophe
+3143:Fire Runeblade
+3144:Wind Runeblade
+3145:Ice Runeblade
+
+Fun Weapons (Swords)
+3150:Tennis Racket
+3151:Sunflower
+3152:Paper Fan
+3153:Umbrella
+3154:Fresh Sardine
+3155:Raised Flag
+3156:Leek
+3157:Tri-Colored Mochi
+3158:Flute
+3159:Bouquet
+3180:Overlord Sword
+3177:Death Sickle
+3126:Evil Edge
+3178:Super Hero Sword
+3136:Genie's Blade
+3179:Zetta Sword
+
+
+Spears
+3201:Old Bamboo Spear
+3202:Training Spear
+3203:Wave Spear
+3204:Ruyi Bang
+3205:Bardiche
+3206:Halberd
+3207:Iron Spear Fork
+3208:Spuntone
+3209:Cross Spear
+3210:Floral Spear
+3211:La Chauve-Souris
+3212:Large Naginata
+3213:Light Partisan
+3214:Sky Piercer
+3215:Moonshadow Spear
+3216:Sunset Lance
+3217:Obsidian Spear
+3218:Hornet Pike
+3219:Devil Fork
+3220:Spirit Pike
+3221:Orcish Glaive
+3222:Shaman Lance
+3223:Elder Spear
+3224:Snake Spear
+3225:Valkyrie Spear
+3226:Oracle Spear
+3227:Chitragupta
+3228:Fallen Angel Spear
+3229:Dynastic Guandao
+3230:Trident
+3231:Grasida
+3232:Kagutsuchi Pike
+3233:Trishula
+3234:Romulus' Spear
+3235:Grand Tepes
+3236:Worm Spear
+3237:Nailgun Spear
+3238:Laevataeinn
+3239:Drill Emperor
+3240:Pillar of Dialgo
+3241:Saturn's Edge
+3242:Star Lord
+3243:L'Avent Schere
+
+Fun Weapons (Spears)
+
+3250:Shovel
+3251:Push Broom
+3252:Mic
+3253:Paintbrush
+3254:Sign
+3255:Necktie
+3256:Harpoon
+3257:Peace Sign
+3258:Spork
+3223:Elder Spear
+
+Bows
+3301:Driftwood Bow
+3302:Toy Bow
+3303:Wooden Bow
+3304:Thorny Bow
+3305:Longbow
+3306:Bow of Scales
+3307:Bone Hunter
+3308:Fairy Arch
+3309:Unicorn Bow
+3310:Nethershroud Bow
+3311:Sky Hunter
+3312:Shadow Howler
+3313:Venom Fang Bow
+3314:Earthen Bow
+3315:Metal Hunter
+3316:Snuff Bow
+3317:Bow of Miracles
+3318:Shell Sparrow
+3319:Godspeed Bow
+3320:Blooming Flower
+3321:Skogsra
+3322:Golden Bow
+3323:Undine Bow
+3324:Sylphid
+3325:Bow of Spirits
+3326:Bow of Leraje
+3327:Dragon's Jaw
+3328:Harpuia
+3329:Stymphalia
+3330:Crossy Bow
+3331:Failnaught
+3332:Goddess' Starbow
+3333:Drake Hunter
+3334:Erythron
+3335:Gustav's Bow
+3336:Lovely Cupid
+3337:Infernal Raven
+3338:Shekinah's Bow
+3339:Majin Greatbow
+3340:Devine
+3341:Sleipnir
+3342:Artemis
+
+Fun Weapons (Bows)
+3350:Tambourine
+3351:Flower Wreath
+3352:Balance Toy
+3353:Hanger
+3354:Rainbow
+3355:Folding Fan
+3336:Lovely Cupid
+
+Guns
+3401:Water Pistol
+3402:Worn Bowgun
+3403:Junk Shooter
+3404:Customized Replica
+3405:Hand Blaster
+3406:Assault Magnum
+3407:Shock Gun
+3408:Thunder Jet
+3409:Night Revolver
+3410:Silent Army
+3411:Netherworld Musket
+3412:Shooter's Edge
+3413:Twin Danger
+3414:Dirty Boy
+3415:Bugle M13
+3416:Drill Blaster
+3417:Vapor Cannon
+3418:Welrod MK II
+3419:Black Ball
+3420:Hell Commando
+3421:Round Chaser
+3422:Energy Cannon
+3423:Flame Thrower
+3424:Electric Pulse
+3425:Gjallarhorn
+3426:Technical Shooter
+3427:Raiden's Gun
+3428:Shinatsuhiko's Gun
+3429:Panzer Blaster
+3430:Hanarr's Hammer
+3431:Titania
+3432:Crusade
+3433:Crimson Launcher
+3434:Cosmo Gun
+3435:Hand of Glory
+3436:Hades Ruination
+3437:Demiurge
+3438:Absolution
+3439:Wave Particle Shot
+3440:Akerte
+3441:Amalgam Flame
+3442:Invincible
+3443:MB9AS
+3444:Brunhilde
+
+Fun Weapons (Guns)
+3450:Megaphone
+3451:Squirt Gun
+3452:Curry
+3453:Chopstick Gun
+3454:Chicken
+3455:Banana
+3473:Prinnical Shooter
+3474:Golden Gun
+3475:Noble Rose
+
+Axes
+3501:Pebble Axe
+3502:Nail Bat
+3503:Wood Cutter's Axe
+3504:Battle Gavel
+3505:Guillotine Axe
+3506:Labrys
+3507:War Hammer
+3508:Silver Axe
+3509:Viking Axe
+3510:Windblade War Axe
+3511:Butcher's Cleaver
+3512:Crescent Axe
+3513:Bewitched Axe
+3514:Attaxe on Titan
+3515:Metal Slasher
+3516:Guilty Axe
+3517:Deadly Anchor
+3518:Golden Hatchet
+3519:Flame Club
+3520:Demon's Club
+3521:Gemstone Hammer
+3522:Sledgehammer
+3523:Ogre Axe
+3524:Dinosaur Greataxe
+3525:Mad Cleaver
+3526:Angel's Axe
+3527:Spiked Ball Hammer
+3528:Lovely Axe
+3529:Crystal Axe
+3530:Axe of Despair
+3531:Skeggiold
+3532:Liquid Edge
+3533:Chronos Crucible
+3534:Holy Axe Clover
+3535:Beam Axe
+3536:God's Wing Axe
+3537:Sonic Spinning Saw
+3538:Mjolnir
+3539:Tezcatlipoca
+3540:Zillion Buster
+3541:Gaia Impact
+3542:Ragnarok
+
+Fun Weapons (Axes)
+3550:Toy Hammer
+3551:Lollipop
+3552:Kitty Paw Stick
+3553:Guitar
+3554:Referee Fan
+3555:Trophy
+3556:Beetle
+3557:Meat Shank
+3575:Enhanced Axe
+3528:Lovely Axe
+
+Staves
+3601:Just a Stick
+3602:Cute fearlessrevolution
+3603:Wooden Cane
+3604:Magician's Stick
+3605:Simple Mace
+3606:Territory Cane
+3607:Jewel fearlessrevolution
+3608:Shell Staff
+3609:Bat Staff
+3610:White Feather Fan
+3611:Orb Scepter
+3612:Pixie Staff
+3613:Red Beast
+3614:Hammer Rod
+3615:Joker Staff
+3616:Silver Rod
+3617:Sorcerer fearlessrevolution
+3618:Staff of Logic
+3619:Cross Impact
+3620:Prinny Staff
+3621:Rose Regalia
+3622:Emerald Staff
+3623:Mermaid Cane
+3624:Stardust Rod
+3625:Sunshine Rod
+3626:Alice's Magic fearlessrevolution
+3627:Souther Staff
+3628:Golden Scepter
+3629:Requiem
+3630:Emperor's Scepter
+3631:Aphrodite
+3632:Holy Heaven Cane
+3633:Skadi's Ice Staff
+3634:Eclipse fearlessrevolution
+3635:Apollo's Staff
+3636:Circe's fearlessrevolution
+3637:Fortuna
+3638:Almighty Staff
+3639:Solomon's Staff
+3640:Genesis fearlessrevolution
+3641:Trisenses
+3642:Yggdrasil
+
+Fun Weapons (Staves)
+3650:Toy-on-a-Stick
+3651:Balloon
+3652:Coiling Stick
+3653:Fried Shrimp
+3676:Pure Stick
+3677:Prinny Book
+3678:Usagi Picture Book
+3679:Sacred Tome
+3680:Replica Book Zetta
+
+0000:Everything Else
